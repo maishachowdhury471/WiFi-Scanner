@@ -99,6 +99,7 @@ public class QrActivity extends AppCompatActivity {
     private boolean foundHidden;
     private Bitmap generatedQr;
     private String generatedName = "wifi-qr";
+    private boolean qrGenerated = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -131,9 +132,10 @@ public class QrActivity extends AppCompatActivity {
         reader.setHints(hints);
 
         ArrayAdapter<String> secAdapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item,
-                new String[]{"WPA / WPA2", "WPA3", "WEP", "খোলা (পাসওয়ার্ড নেই)"});
-        secAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                R.layout.spinner_item,
+                new String[]{"WPA / WPA2", "WPA3", "WEP",
+                        getString(R.string.sec_open_option)});
+        secAdapter.setDropDownViewResource(R.layout.spinner_dropdown_item);
         spSec.setAdapter(secAdapter);
 
         // Prefill the connected WiFi's name (password cannot be read — user types it).
@@ -144,6 +146,7 @@ public class QrActivity extends AppCompatActivity {
             }
         } catch (Exception ignored) {}
 
+        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
         findViewById(R.id.btnModeScan).setOnClickListener(v -> showScan());
         findViewById(R.id.btnModeGen).setOnClickListener(v -> showGen());
         findViewById(R.id.btnConnect).setOnClickListener(v -> connectToFoundWifi());
@@ -151,7 +154,7 @@ public class QrActivity extends AppCompatActivity {
         findViewById(R.id.btnScanAgain).setOnClickListener(v -> {
             resultBox.setVisibility(View.GONE);
             resultNote.setText("");
-            scanHint.setText("WiFi-র QR কোডটা ক্যামেরার সামনে ধরো।");
+            scanHint.setText(R.string.qr_scan_hint);
             scanning = true;
         });
         findViewById(R.id.btnGenerate).setOnClickListener(v -> generateQr());
@@ -165,19 +168,38 @@ public class QrActivity extends AppCompatActivity {
     }
 
     private void showScan() {
+        findViewById(R.id.btnModeScan).setSelected(true);
+        findViewById(R.id.btnModeGen).setSelected(false);
         genBox.setVisibility(View.GONE);
         scanBox.setVisibility(View.VISIBLE);
         resultBox.setVisibility(View.GONE);
         scanning = true;
-        scanHint.setText("WiFi-র QR কোডটা ক্যামেরার সামনে ধরো।");
+        scanHint.setText(R.string.qr_scan_hint);
         startCameraIfReady();
     }
 
     private void showGen() {
+        findViewById(R.id.btnModeScan).setSelected(false);
+        findViewById(R.id.btnModeGen).setSelected(true);
         scanning = false;
         stopCamera();
         scanBox.setVisibility(View.GONE);
         genBox.setVisibility(View.VISIBLE);
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean("qr_generated", qrGenerated);
+    }
+
+    @Override
+    protected void onRestoreInstanceState(@NonNull Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        if (savedInstanceState.getBoolean("qr_generated", false)
+                && genBox.getVisibility() == View.VISIBLE) {
+            generateQr();
+        }
     }
 
     @Override
@@ -204,7 +226,7 @@ public class QrActivity extends AppCompatActivity {
     private void startCameraIfReady() {
         if (cameraDevice != null || cameraOpening || permissionRequesting) return;
         if (cameraPermissionDenied) {
-            scanHint.setText("ক্যামেরার অনুমতি না দিলে QR স্ক্যান করা যাবে না।");
+            scanHint.setText(R.string.qr_camera_permission);
             return;
         }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
@@ -237,8 +259,8 @@ public class QrActivity extends AppCompatActivity {
                 startCameraIfReady();
             } else {
                 cameraPermissionDenied = true;
-                scanHint.setText("ক্যামেরার অনুমতি না দিলে QR স্ক্যান করা যাবে না।");
-                Toast.makeText(this, "ক্যামেরার অনুমতি দরকার", Toast.LENGTH_LONG).show();
+                scanHint.setText(R.string.qr_camera_permission);
+                Toast.makeText(this, R.string.toast_camera_permission, Toast.LENGTH_LONG).show();
             }
         }
     }
@@ -321,12 +343,13 @@ public class QrActivity extends AppCompatActivity {
                     cameraOpening = false;
                     camera.close();
                     cameraDevice = null;
-                    runOnUiThread(() -> scanHint.setText("ক্যামেরা খোলা যায়নি (ত্রুটি " + error + ")। অন্য অ্যাপ ক্যামেরা ব্যবহার করছে কি না দেখো।"));
+                    runOnUiThread(() -> scanHint.setText(
+                        getString(R.string.qr_camera_error, error)));
                 }
             }, bgHandler);
         } catch (Throwable t) {
             cameraOpening = false;
-            runOnUiThread(() -> scanHint.setText("ক্যামেরা খোলা যায়নি।"));
+            runOnUiThread(() -> scanHint.setText(R.string.qr_camera_failed));
         }
     }
 
@@ -364,17 +387,17 @@ public class QrActivity extends AppCompatActivity {
                                 // after the permission dialog paused the activity, which
                                 // had switched scanning off via stopCamera().
                                 scanning = true;
-                                runOnUiThread(() -> scanHint.setText("ক্যামেরা চালু আছে — QR কোডটা ফ্রেমের ভেতরে ধরো।"));
+                                runOnUiThread(() -> scanHint.setText(R.string.qr_camera_live));
                             } catch (Throwable t) {
-                                runOnUiThread(() -> scanHint.setText("ক্যামেরা চালু করা যায়নি।"));
+                                runOnUiThread(() -> scanHint.setText(R.string.qr_camera_start_failed));
                             }
                         }
                         @Override public void onConfigureFailed(@NonNull CameraCaptureSession session) {
-                            runOnUiThread(() -> scanHint.setText("ক্যামেরা চালু করা যায়নি।"));
+                            runOnUiThread(() -> scanHint.setText(R.string.qr_camera_start_failed));
                         }
                     }, bgHandler);
         } catch (Throwable t) {
-            runOnUiThread(() -> scanHint.setText("ক্যামেরা খোলা যায়নি।"));
+            runOnUiThread(() -> scanHint.setText(R.string.qr_camera_failed));
         }
     }
 
@@ -401,7 +424,7 @@ public class QrActivity extends AppCompatActivity {
             lastDecodeMs = now;
             if (!firstFrameSeen) {
                 firstFrameSeen = true;
-                runOnUiThread(() -> scanHint.setText("ক্যামেরা চালু আছে — QR খুঁজছি…"));
+                runOnUiThread(() -> scanHint.setText(R.string.qr_searching));
             }
             int w = image.getWidth();
             int h = image.getHeight();
@@ -441,7 +464,7 @@ public class QrActivity extends AppCompatActivity {
         WifiQr wifi = parseWifiQr(text);
         runOnUiThread(() -> {
             if (wifi == null) {
-                scanHint.setText("এটা WiFi QR না — WiFi-র QR কোডটা আবার ধরো।");
+                scanHint.setText(R.string.qr_not_wifi);
                 return;
             }
             scanning = false;
@@ -453,12 +476,15 @@ public class QrActivity extends AppCompatActivity {
             foundPass = wifi.pass;
             foundSec = wifi.sec;
             foundHidden = wifi.hidden;
-            resultSsid.setText("WiFi: " + wifi.ssid);
-            resultSec.setText("নিরাপত্তা: " + wifi.sec + (wifi.hidden ? " • লুকানো" : ""));
-            resultPass.setText("পাসওয়ার্ড: " + (wifi.pass == null || wifi.pass.isEmpty() ? "(নেই — খোলা WiFi)" : wifi.pass));
+            resultSsid.setText(getString(R.string.qr_result_ssid, wifi.ssid));
+            resultSec.setText(getString(R.string.qr_result_security, wifi.sec,
+                    wifi.hidden ? getString(R.string.qr_hidden_suffix) : ""));
+            resultPass.setText(getString(R.string.qr_result_password,
+                    wifi.pass == null || wifi.pass.isEmpty()
+                            ? getString(R.string.qr_no_password) : wifi.pass));
             resultNote.setText("");
             resultBox.setVisibility(View.VISIBLE);
-            scanHint.setText("পাওয়া গেছে ✅ — নিচে নাম আর পাসওয়ার্ড দেখো।");
+            scanHint.setText(R.string.qr_found);
         });
     }
 
@@ -532,11 +558,11 @@ public class QrActivity extends AppCompatActivity {
     private void connectToFoundWifi() {
         if (foundSsid == null) return;
         if (Build.VERSION.SDK_INT < 29) {
-            resultNote.setText("এই ফোনে অ্যাপ থেকে যুক্ত করা যায় না — পাসওয়ার্ড কপি করে WiFi সেটিংস থেকে যুক্ত হও।");
+            resultNote.setText(R.string.qr_connect_unsupported);
             return;
         }
         if ("WEP".equalsIgnoreCase(foundSec)) {
-            resultNote.setText("WEP WiFi-তে অ্যাপ থেকে যুক্ত করা যায় না — পাসওয়ার্ড কপি করে WiFi সেটিংস থেকে যুক্ত হও।");
+            resultNote.setText(R.string.qr_connect_wep);
             return;
         }
         try {
@@ -551,23 +577,23 @@ public class QrActivity extends AppCompatActivity {
             }
             int status = wifiManager.addNetworkSuggestions(Collections.singletonList(b.build()));
             if (status == WifiManager.STATUS_NETWORK_SUGGESTIONS_SUCCESS) {
-                resultNote.setText("অনুমোদন চাইলে Allow দাও — ফোন নিজে নিজে এই WiFi-তে যুক্ত হবে।");
+                resultNote.setText(R.string.qr_connect_approve);
             } else {
-                resultNote.setText("যুক্ত করা যায়নি — পাসওয়ার্ড কপি করে WiFi সেটিংস থেকে যুক্ত হও।");
+                resultNote.setText(R.string.qr_connect_failed);
             }
         } catch (Throwable t) {
-            resultNote.setText("যুক্ত করা যায়নি — পাসওয়ার্ড কপি করে WiFi সেটিংস থেকে যুক্ত হও।");
+            resultNote.setText(R.string.qr_connect_failed);
         }
     }
 
     private void copyFoundPassword() {
         if (foundPass == null || foundPass.isEmpty()) {
-            Toast.makeText(this, "এই WiFi-তে পাসওয়ার্ড নেই", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.toast_no_password, Toast.LENGTH_SHORT).show();
             return;
         }
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         cm.setPrimaryClip(ClipData.newPlainText("WiFi password", foundPass));
-        Toast.makeText(this, "পাসওয়ার্ড কপি হয়েছে ✅", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, R.string.toast_password_copied, Toast.LENGTH_SHORT).show();
     }
 
     // ---------- Generate & save ----------
@@ -578,11 +604,11 @@ public class QrActivity extends AppCompatActivity {
         int pos = spSec.getSelectedItemPosition();
         String sec = pos == 0 ? "WPA" : pos == 1 ? "WPA3" : pos == 2 ? "WEP" : "nopass";
         if (ssid.isEmpty()) {
-            genNote.setText("WiFi-র নাম লেখো।");
+            genNote.setText(R.string.gen_need_ssid);
             return;
         }
         if (!sec.equals("nopass") && pass.isEmpty()) {
-            genNote.setText("পাসওয়ার্ড লেখো — খোলা WiFi হলে 'খোলা' বেছে নাও।");
+            genNote.setText(R.string.gen_need_password);
             return;
         }
         String wifi = formatWifiQr(ssid, pass, sec, cbHidden.isChecked());
@@ -596,12 +622,13 @@ public class QrActivity extends AppCompatActivity {
             }
             generatedQr = bmp;
             generatedName = ssid;
+            qrGenerated = true;
             qrImage.setImageBitmap(bmp);
             qrImage.setVisibility(View.VISIBLE);
             findViewById(R.id.btnSaveQr).setVisibility(View.VISIBLE);
-            genNote.setText("QR তৈরি ✅ — কেউ এটা স্ক্যান করলেই '" + ssid + "' WiFi-র নাম আর পাসওয়ার্ড পেয়ে যাবে।");
+            genNote.setText(getString(R.string.gen_done, ssid));
         } catch (WriterException e) {
-            genNote.setText("QR বানানো যায়নি — নাম/পাসওয়ার্ড ছোট করে আবার চেষ্টা করো।");
+            genNote.setText(R.string.gen_failed);
         }
     }
 
@@ -618,15 +645,15 @@ public class QrActivity extends AppCompatActivity {
             Uri uri = getContentResolver().insert(
                     MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
             if (uri == null) {
-                genNote.setText("সেভ করা যায়নি।");
+                genNote.setText(R.string.gen_save_failed);
                 return;
             }
             try (OutputStream os = getContentResolver().openOutputStream(uri)) {
                 generatedQr.compress(Bitmap.CompressFormat.PNG, 100, os);
             }
-            genNote.setText("সেভ হয়েছে ✅ — গ্যালারির WiFiScanner ফোল্ডারে দেখো।");
+            genNote.setText(R.string.gen_saved);
         } catch (Exception e) {
-            genNote.setText("সেভ করা যায়নি।");
+            genNote.setText(R.string.gen_save_failed);
         }
     }
 }

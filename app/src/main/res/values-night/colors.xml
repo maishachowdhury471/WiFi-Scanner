@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Deep-olive premium palette (dark): olive-charcoal ground,
+         lighter olive cards, warm cream text, sage secondary. -->
+    <color name="olive">#4C5A40</color>
+    <color name="olive_dark">#2E3629</color>
+    <color name="olive_light">#5C6D4C</color>
+    <color name="olive_text">#C4D2AC</color>
+    <color name="accent">#A9BE8C</color>
+    <color name="cream_bg">#1C211A</color>
+    <color name="card">#262C22</color>
+    <color name="divider">#3A4234</color>
+    <color name="heading">#F0EAD9</color>
+    <color name="secondary">#B9BFA9</color>
+    <color name="sage">#9AA48C</color>
+    <color name="tan">#C9B48F</color>
+    <color name="cream_text">#F4EFE6</color>
+    <color name="nav_unselected">#A9B09B</color>
+    <color name="signal_strong">#9DB884</color>
+    <color name="signal_medium">#D9B96E</color>
+    <color name="signal_weak">#D98A6A</color>
+    <color name="warning_bg">#3A3524</color>
+    <color name="warning_text">#E3C98F</color>
+    <color name="control_highlight">#33F4EFE6</color>
+</resources>

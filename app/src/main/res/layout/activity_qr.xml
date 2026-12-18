@@ -2,63 +2,92 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@color/cream_bg"
     android:orientation="vertical">
 
+    <!-- Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/navy"
-        android:orientation="vertical"
-        android:padding="16dp">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="12dp"
+        android:paddingTop="16dp"
+        android:paddingRight="20dp"
+        android:paddingBottom="14dp">
+
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="@drawable/bg_circle_button"
+            android:contentDescription="@string/cd_back"
+            android:padding="10dp"
+            android:src="@drawable/ic_arrow_back"
+            android:tint="@color/olive_text" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="📷 WiFi QR"
-            android:textColor="#ffffff"
-            android:textSize="22sp"
+            android:layout_marginLeft="14dp"
+            android:drawableStart="@drawable/ic_qr"
+            android:drawablePadding="10dp"
+            android:drawableTint="@color/olive_text"
+            android:fontFamily="serif"
+            android:gravity="center_vertical"
+            android:text="@string/qr_title"
+            android:textColor="@color/heading"
+            android:textSize="24sp"
             android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="QR স্ক্যান করো, বা নিজের WiFi-র QR বানাও"
-            android:textColor="#dbeafe"
-            android:textSize="13sp" />
     </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/divider" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:padding="8dp">
+        android:paddingLeft="16dp"
+        android:paddingTop="14dp"
+        android:paddingRight="16dp">
 
         <Button
             android:id="@+id/btnModeScan"
+            style="@style/Widget.Wifi.ModeTab"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="📷 স্ক্যান" />
+            android:drawableStart="@drawable/ic_camera"
+            android:text="@string/mode_scan" />
 
         <Button
             android:id="@+id/btnModeGen"
+            style="@style/Widget.Wifi.ModeTab"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginLeft="10dp"
             android:layout_weight="1"
-            android:text="➕ বানাও" />
+            android:drawableStart="@drawable/ic_plus"
+            android:text="@string/mode_create" />
     </LinearLayout>
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="12dp">
+            android:paddingLeft="16dp"
+            android:paddingTop="14dp"
+            android:paddingRight="16dp"
+            android:paddingBottom="24dp">
 
             <!-- SCAN -->
             <LinearLayout
@@ -70,7 +99,8 @@
                 <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="320dp"
-                    android:background="#000000">
+                    android:background="@drawable/bg_camera_frame"
+                    android:padding="6dp">
 
                     <TextureView
                         android:id="@+id/previewView"
@@ -82,25 +112,33 @@
                     android:id="@+id/scanHint"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingTop="8dp"
-                    android:text="WiFi-র QR কোডটা ক্যামেরার সামনে ধরো।"
-                    android:textColor="@color/muted"
+                    android:layout_marginTop="12dp"
+                    android:lineSpacingMultiplier="1.35"
+                    android:text="@string/qr_scan_hint"
+                    android:textColor="@color/secondary"
                     android:textSize="14sp" />
 
                 <LinearLayout
                     android:id="@+id/resultBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@color/card"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_card"
                     android:orientation="vertical"
-                    android:padding="16dp"
+                    android:padding="18dp"
                     android:visibility="gone">
 
                     <TextView
                         android:id="@+id/resultSsid"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="WiFi: —"
+                        android:drawableStart="@drawable/ic_wifi"
+                        android:drawablePadding="10dp"
+                        android:drawableTint="@color/olive_text"
+                        android:fontFamily="serif"
+                        android:gravity="center_vertical"
+                        android:lineSpacingMultiplier="1.3"
+                        android:textColor="@color/heading"
                         android:textSize="18sp"
                         android:textStyle="bold" />
 
@@ -108,44 +146,54 @@
                         android:id="@+id/resultSec"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="নিরাপত্তা: —"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingMultiplier="1.35"
+                        android:textColor="@color/secondary"
                         android:textSize="14sp" />
 
                     <TextView
                         android:id="@+id/resultPass"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="পাসওয়ার্ড: —"
+                        android:layout_marginTop="4dp"
+                        android:lineSpacingMultiplier="1.35"
+                        android:textColor="@color/secondary"
                         android:textSize="14sp" />
 
                     <Button
                         android:id="@+id/btnConnect"
+                        style="@style/Widget.Wifi.ButtonPrimary"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:backgroundTint="@color/navy"
-                        android:text="✅ এই WiFi-তে যুক্ত হও"
-                        android:textColor="#ffffff" />
+                        android:layout_marginTop="16dp"
+                        android:drawableStart="@drawable/ic_check"
+                        android:text="@string/btn_connect" />
 
                     <Button
                         android:id="@+id/btnCopyPass"
+                        style="@style/Widget.Wifi.ButtonSecondary"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="📋 পাসওয়ার্ড কপি করো" />
+                        android:layout_marginTop="10dp"
+                        android:drawableStart="@drawable/ic_copy"
+                        android:text="@string/btn_copy_password" />
 
                     <Button
                         android:id="@+id/btnScanAgain"
+                        style="@style/Widget.Wifi.ButtonSecondary"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="🔄 আবার স্ক্যান করো" />
+                        android:layout_marginTop="10dp"
+                        android:drawableStart="@drawable/ic_refresh"
+                        android:text="@string/btn_scan_again" />
 
                     <TextView
                         android:id="@+id/resultNote"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:paddingTop="8dp"
-                        android:text=""
-                        android:textColor="@color/muted"
+                        android:layout_marginTop="12dp"
+                        android:lineSpacingMultiplier="1.35"
+                        android:textColor="@color/secondary"
                         android:textSize="13sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -158,82 +206,130 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="WiFi-র নাম"
-                    android:textStyle="bold" />
-
-                <EditText
-                    android:id="@+id/etSsid"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="যেমন: Aanisha"
-                    android:inputType="text" />
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="18dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="পাসওয়ার্ড"
-                    android:textStyle="bold" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="serif"
+                        android:text="@string/gen_ssid_label"
+                        android:textColor="@color/heading"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
 
-                <EditText
-                    android:id="@+id/etPass"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="WiFi-র পাসওয়ার্ড লেখো"
-                    android:inputType="textPassword" />
+                    <EditText
+                        android:id="@+id/etSsid"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_input"
+                        android:hint="@string/gen_ssid_hint"
+                        android:inputType="text"
+                        android:minHeight="52dp"
+                        android:paddingLeft="16dp"
+                        android:paddingRight="16dp"
+                        android:textColor="@color/heading"
+                        android:textColorHint="@color/sage"
+                        android:textSize="15sp" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="নিরাপত্তা"
-                    android:textStyle="bold" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:fontFamily="serif"
+                        android:text="@string/gen_password_label"
+                        android:textColor="@color/heading"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
 
-                <Spinner
-                    android:id="@+id/spSec"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
+                    <EditText
+                        android:id="@+id/etPass"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_input"
+                        android:hint="@string/gen_password_hint"
+                        android:inputType="textPassword"
+                        android:minHeight="52dp"
+                        android:paddingLeft="16dp"
+                        android:paddingRight="16dp"
+                        android:textColor="@color/heading"
+                        android:textColorHint="@color/sage"
+                        android:textSize="15sp" />
 
-                <CheckBox
-                    android:id="@+id/cbHidden"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="লুকানো নেটওয়ার্ক (নাম দেখা যায় না)" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:fontFamily="serif"
+                        android:text="@string/gen_security_label"
+                        android:textColor="@color/heading"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <Spinner
+                        android:id="@+id/spSec"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_spinner"
+                        android:minHeight="52dp"
+                        android:popupBackground="@drawable/bg_spinner_popup" />
+
+                    <CheckBox
+                        android:id="@+id/cbHidden"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:lineSpacingMultiplier="1.3"
+                        android:text="@string/gen_hidden"
+                        android:textColor="@color/heading"
+                        android:textSize="14sp" />
+                </LinearLayout>
 
                 <Button
                     android:id="@+id/btnGenerate"
+                    style="@style/Widget.Wifi.ButtonPrimary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:backgroundTint="@color/navy"
-                    android:text="➕ QR বানাও"
-                    android:textColor="#ffffff" />
+                    android:layout_marginTop="14dp"
+                    android:drawableStart="@drawable/ic_qr"
+                    android:text="@string/btn_generate" />
 
                 <ImageView
                     android:id="@+id/qrImage"
-                    android:layout_width="256dp"
-                    android:layout_height="256dp"
+                    android:layout_width="272dp"
+                    android:layout_height="272dp"
                     android:layout_gravity="center"
                     android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_card"
+                    android:contentDescription="@null"
+                    android:padding="16dp"
                     android:visibility="gone" />
 
                 <Button
                     android:id="@+id/btnSaveQr"
+                    style="@style/Widget.Wifi.ButtonSecondary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="💾 QR ছবি সেভ করো"
+                    android:layout_marginTop="14dp"
+                    android:drawableStart="@drawable/ic_save"
+                    android:text="@string/btn_save_qr"
                     android:visibility="gone" />
 
                 <TextView
                     android:id="@+id/genNote"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingTop="8dp"
-                    android:text="যে WiFi-তে এখন যুক্ত আছো, তার নাম উপরে বসিয়ে দিয়েছি। পাসওয়ার্ড তোমাকে লিখতে হবে — অ্যাপ সেভ করা পাসওয়ার্ড দেখতে পারে না।"
-                    android:textColor="@color/muted"
+                    android:layout_marginTop="14dp"
+                    android:lineSpacingMultiplier="1.4"
+                    android:text="@string/gen_note"
+                    android:textColor="@color/secondary"
                     android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>

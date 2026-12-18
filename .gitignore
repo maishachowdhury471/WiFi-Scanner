@@ -1,0 +1,14 @@
+# Signing secrets and build outputs never go to GitHub
+keystore/
+*.jks
+*.keystore
+passwords.txt
+keystore.properties
+*.apk
+*.aab
+build/
+app/build/
+.gradle/
+local.properties
+*.muse-github-snapshot-sync.json
+*.muse-github-snapshot-sync.json.tmp-*

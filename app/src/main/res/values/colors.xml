@@ -1,13 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="navy">#1d4ed8</color>
-    <color name="navy_dark">#1e3a8a</color>
-    <color name="sky">#38bdf8</color>
-    <color name="bg">#f1f5f9</color>
-    <color name="card">#ffffff</color>
-    <color name="text">#0f172a</color>
-    <color name="muted">#64748b</color>
-    <color name="orange">#ea580c</color>
-    <color name="red">#dc2626</color>
-    <color name="ic_launcher_background">#1d4ed8</color>
+    <!-- Premium olive + warm cream palette (light) -->
+    <color name="olive">#3C4433</color>
+    <color name="olive_dark">#323A2B</color>
+    <color name="olive_light">#4A5340</color>
+    <color name="olive_text">#3C4433</color>
+    <color name="accent">#3C4433</color>
+    <color name="cream_bg">#F4EFE6</color>
+    <color name="card">#FCF9F3</color>
+    <color name="divider">#E2DACA</color>
+    <color name="heading">#2E332A</color>
+    <color name="secondary">#6E7565</color>
+    <color name="sage">#8A927F</color>
+    <color name="tan">#B7A88A</color>
+    <color name="cream_text">#F4EFE6</color>
+    <color name="nav_unselected">#A9B09B</color>
+    <color name="signal_strong">#5A6B4C</color>
+    <color name="signal_medium">#C2A15C</color>
+    <color name="signal_weak">#B4654A</color>
+    <color name="warning_bg">#EFE6D2</color>
+    <color name="warning_text">#6B5A33</color>
+    <color name="control_highlight">#1F3C4433</color>
+    <color name="ic_launcher_background">#3C4433</color>
 </resources>

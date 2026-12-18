@@ -16,12 +16,22 @@
     <uses-feature android:name="android.hardware.location" android:required="false" />
 
     <application
+        android:name=".WifiScannerApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="ওয়াইফাই স্ক্যানার"
+        android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.WifiScanner">
+        <!-- Persists the per-app language choice on older Android versions. -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
         <activity
             android:name=".QrActivity"
             android:exported="false"

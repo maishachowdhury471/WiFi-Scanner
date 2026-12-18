@@ -1,4 +1,224 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ওয়াইফাই স্ক্যানার</string>
+    <string name="app_name">WiFi Scanner</string>
+    <string name="cd_theme_to_dark">Switch to dark mode</string>
+    <string name="cd_theme_to_light">Switch to light mode</string>
+    <string name="cd_language">Language</string>
+    <string name="cd_back">Back</string>
+
+    <string name="warning_permission">Location permission is needed to scan for WiFi.</string>
+    <string name="warning_location_off">Location is off. Turn it on, or scans will be empty.</string>
+    <string name="toast_permission_denied">Without location permission, scans won\'t show.</string>
+
+    <string name="tab_scan">Scan</string>
+    <string name="tab_my_wifi">My WiFi</string>
+    <string name="tab_channel">Channel</string>
+    <string name="tab_speed">Speed</string>
+    <string name="tab_devices">Devices</string>
+    <string name="tab_qr">QR</string>
+    <string name="tab_map">Map</string>
+
+    <!-- Scan -->
+    <string name="btn_scan">Scan again</string>
+    <string name="scan_hint_initial">Tap Scan to see nearby WiFi.</string>
+    <string name="scan_scanning">Scanning…</string>
+    <string name="scan_none">No WiFi found. Check that location is on, then scan again.</string>
+    <string name="scan_permission_needed">Permission needed — allow location access.</string>
+    <string name="scan_wifi_off">WiFi is off — turn it on, then scan.</string>
+    <string name="toast_wifi_off">WiFi is off</string>
+    <string name="scan_throttled">Scan limit reached — showing previous results. Try again shortly.</string>
+    <string name="scan_failed">Could not start scan — try again shortly.</string>
+    <string name="scan_found">%1$d WiFi found • %2$s • strongest first</string>
+    <string name="hidden_network">Hidden network</string>
+    <string name="connected_prefix">Connected — %1$s</string>
+    <string name="scan_line_signal">Signal: %1$d dBm (%2$s) • %3$s • Channel %4$d</string>
+    <string name="scan_line_security">Security: %1$s • BSSID: %2$s</string>
+    <string name="signal_excellent">Excellent</string>
+    <string name="signal_good">Good</string>
+    <string name="signal_fair">Fair</string>
+    <string name="signal_weak">Weak</string>
+    <string name="signal_very_weak">Very weak</string>
+    <string name="value_unknown">Unknown</string>
+    <string name="security_open_name">Open (no password)</string>
+
+    <!-- My WiFi -->
+    <string name="btn_refresh">Refresh</string>
+    <string name="signal_label_none">Signal: not connected</string>
+    <string name="signal_label">Signal: %1$d dBm (%2$s)</string>
+    <string name="info_status">Status</string>
+    <string name="info_not_connected">Not connected — join a WiFi network.</string>
+    <string name="info_ssid">WiFi name</string>
+    <string name="info_bssid">Router (BSSID)</string>
+    <string name="info_link_speed">Link speed</string>
+    <string name="info_frequency">Frequency</string>
+    <string name="info_frequency_value">%1$s • Channel %2$d</string>
+    <string name="info_phone_ip">Phone IP</string>
+    <string name="info_gateway">Router IP (gateway)</string>
+    <string name="info_netmask">Netmask</string>
+    <string name="info_dns1">DNS 1</string>
+    <string name="info_dns2">DNS 2</string>
+    <string name="info_lease">Lease time</string>
+    <string name="info_lease_hours">%1$d hours</string>
+    <string name="info_internet">Internet</string>
+    <string name="internet_on">Connected</string>
+    <string name="internet_off">No internet</string>
+
+    <string name="security_title">Security check</string>
+    <string name="security_hint">Scan first, then this shows if your WiFi is safe.</string>
+    <string name="security_not_connected">Not connected to WiFi.</string>
+    <string name="security_unknown_scan">Security unknown — scan first.</string>
+    <string name="security_wpa3">Excellent — WPA3 protection.</string>
+    <string name="security_wpa2">Good — WPA2 protection.</string>
+    <string name="security_wpa">Fair — WPA only. Switch the router to WPA2/WPA3 if possible.</string>
+    <string name="security_wep">Very weak — WEP is easy to break. Switch to WPA2 now.</string>
+    <string name="security_open_warn">Open network — anyone can join. Avoid banking or passwords here.</string>
+    <string name="router_responding">Router responding (%1$d ms)</string>
+    <string name="router_not_responding">Router not responding</string>
+    <string name="dns_ok">DNS working</string>
+    <string name="dns_fail">DNS not working</string>
+
+    <string name="data_title">Data usage (since boot)</string>
+    <string name="data_hint_none">Connect to WiFi to see data usage.</string>
+    <string name="data_measuring">Measuring per-app usage…</string>
+    <string name="data_wifi">WiFi: down %1$s • up %2$s</string>
+    <string name="data_mobile">Mobile data: down %1$s • up %2$s</string>
+    <string name="data_top_apps">Top data users:</string>
+    <string name="data_unavailable">Per-app usage is not available on this phone.</string>
+    <string name="data_failed">Could not measure per-app usage.</string>
+
+    <string name="btn_wifi_settings">WiFi settings</string>
+    <string name="btn_router_page">Router page</string>
+    <string name="toast_router_ip_missing">Router IP not found — connect to WiFi first.</string>
+    <string name="toast_browser_failed">Could not open browser.</string>
+
+    <!-- Channel -->
+    <string name="channel_hint">Scan first, then channel crowding shows here.</string>
+    <string name="channel_advice">Least crowded: 2.4 GHz channel %1$d, 5 GHz channel %2$d. Set your router to these for a better connection.</string>
+    <string name="channel_24_header">2.4 GHz channels</string>
+    <string name="channel_5_header">5 GHz channels</string>
+    <string name="channel_row_label">Channel %1$d</string>
+    <string name="channel_no_5ghz">No 5 GHz WiFi nearby.</string>
+
+    <!-- Speed -->
+    <string name="btn_speed">Test speed</string>
+    <string name="speed_hint">Needs internet. Download and upload are both measured.</string>
+    <string name="speed_measuring">Measuring… ping, then download, then upload.</string>
+    <string name="speed_ping">Ping: %1$s</string>
+    <string name="speed_download">Download: %1$s</string>
+    <string name="speed_upload">Upload: %1$s</string>
+    <string name="speed_not_measured">could not measure</string>
+    <string name="speed_failed">Could not measure speed. Check your internet.</string>
+    <string name="diary_title">Speed diary</string>
+    <string name="diary_empty">No tests yet — run a speed test and it will be saved here.</string>
+    <string name="diary_summary">%1$d tests • Best download %2$s • Average %3$s</string>
+    <string name="diary_bucket">%1$s average: %2$s (%3$d tests)</string>
+    <string name="bucket_morning">Morning</string>
+    <string name="bucket_midday">Midday</string>
+    <string name="bucket_evening">Evening</string>
+    <string name="bucket_night">Night</string>
+    <string name="diary_row">%1$s — Down %2$s • Up %3$s • Ping %4$s</string>
+    <string name="btn_clear_diary">Clear diary</string>
+    <string name="toast_diary_cleared">Diary cleared.</string>
+    <string name="chart_empty">No speed tests yet</string>
+
+    <!-- Devices -->
+    <string name="devices_phones">Phones connected: %1$d</string>
+    <string name="devices_phones_unknown">Phones connected: —</string>
+    <string name="devices_others">Other devices: %1$d  •  Total: %2$d</string>
+    <string name="devices_others_unknown">Other devices: —  •  Total: —</string>
+    <string name="devices_live">Live — updates every 30 seconds</string>
+    <string name="devices_live_updated">Live — updated %1$s • every 30 seconds</string>
+    <string name="btn_devices_scan">Scan now</string>
+    <string name="devices_hint">Finds phones and devices on this WiFi. Can take up to a minute.</string>
+    <string name="devices_not_connected">Connect to WiFi first, then scan for devices.</string>
+    <string name="devices_scanning_range">Scanning… %1$s1 – %1$s254</string>
+    <string name="devices_scanning_progress">Scanning… %1$d/254</string>
+    <string name="devices_found">%1$d devices found (including your phone). Phone detection is approximate — some phones may appear as other devices.</string>
+    <string name="devices_new_banner">New devices found: %1$d — not seen on this WiFi before. If you know them, save below.</string>
+    <string name="btn_save_known">Save all as known</string>
+    <string name="toast_known_saved">All devices saved as known.</string>
+    <string name="device_phone">Phone</string>
+    <string name="device_other">Device</string>
+    <string name="device_tag_this_phone">  •  This phone</string>
+    <string name="device_tag_router">  •  Router</string>
+    <string name="device_tag_new">  •  New</string>
+    <string name="devices_none">No devices found.</string>
+
+    <!-- QR tab -->
+    <string name="qr_intro">Scan a WiFi QR to get its name and password, or create one for your WiFi.</string>
+    <string name="btn_qr_scan">Scan QR</string>
+    <string name="btn_qr_create">Create my WiFi QR</string>
+    <string name="qr_note">A QR only contains what its maker put in it — a neighbour\'s password can\'t be revealed without their QR.</string>
+
+    <!-- Map -->
+    <string name="map_intro">Measure the signal in each room to build a map of strong and weak spots.</string>
+    <string name="map_now">Now: %1$s — %2$d dBm (%3$s)</string>
+    <string name="map_now_none">Now: not connected</string>
+    <string name="map_room_hint">Room name — e.g. Living room</string>
+    <string name="btn_measure_room">Measure here</string>
+    <string name="map_empty">No rooms measured yet. Type a room name and tap Measure here.</string>
+    <string name="map_best">Best: %1$s (%2$d dBm)</string>
+    <string name="map_worst">Weakest: %1$s (%2$d dBm)</string>
+    <string name="map_advice">The router is closer to the best room — the weakest room will be slower.</string>
+    <string name="map_room_default">Room %1$d</string>
+    <string name="btn_clear_map">Clear map</string>
+    <string name="toast_map_cleared">Map cleared.</string>
+    <string name="toast_connect_first_measure">Connect to WiFi first, then measure.</string>
+    <string name="toast_room_measured">%1$s: %2$d dBm (%3$s)</string>
+
+    <string name="footer_copyright" translatable="false">© 2026 All rights reserved</string>
+    <string name="footer_version">Version %1$s</string>
+
+    <!-- QR screen -->
+    <string name="qr_title">WiFi QR</string>
+    <string name="mode_scan">Scan</string>
+    <string name="mode_create">Create</string>
+    <string name="qr_scan_hint">Point the camera at a WiFi QR code.</string>
+    <string name="qr_camera_live">Camera on — hold the QR inside the frame.</string>
+    <string name="qr_searching">Camera on — looking for QR…</string>
+    <string name="qr_not_wifi">Not a WiFi QR — try the WiFi QR code again.</string>
+    <string name="qr_found">Found — name and password below.</string>
+    <string name="qr_result_ssid">WiFi: %1$s</string>
+    <string name="qr_result_security">Security: %1$s%2$s</string>
+    <string name="qr_hidden_suffix">  •  Hidden</string>
+    <string name="qr_result_password">Password: %1$s</string>
+    <string name="qr_no_password">(none — open WiFi)</string>
+    <string name="btn_connect">Connect to this WiFi</string>
+    <string name="btn_copy_password">Copy password</string>
+    <string name="btn_scan_again">Scan again</string>
+    <string name="qr_connect_unsupported">This phone can\'t connect from the app — copy the password and join from WiFi settings.</string>
+    <string name="qr_connect_wep">WEP WiFi can\'t be joined from the app — copy the password and join from WiFi settings.</string>
+    <string name="qr_connect_approve">If asked, tap Allow — the phone will join this WiFi.</string>
+    <string name="qr_connect_failed">Couldn\'t connect — copy the password and join from WiFi settings.</string>
+    <string name="toast_no_password">This WiFi has no password</string>
+    <string name="toast_password_copied">Password copied</string>
+    <string name="qr_camera_permission">Camera permission is needed to scan QR codes.</string>
+    <string name="toast_camera_permission">Camera permission needed</string>
+    <string name="qr_camera_error">Couldn\'t open the camera (error %1$d). Another app may be using it.</string>
+    <string name="qr_camera_failed">Couldn\'t open the camera.</string>
+    <string name="qr_camera_start_failed">Couldn\'t start the camera.</string>
+
+    <string name="gen_ssid_label">WiFi name</string>
+    <string name="gen_ssid_hint">e.g. Aanisha</string>
+    <string name="gen_password_label">Password</string>
+    <string name="gen_password_hint">Type the WiFi password</string>
+    <string name="gen_security_label">Security</string>
+    <string name="sec_open_option">Open (no password)</string>
+    <string name="gen_hidden">Hidden network (name not visible)</string>
+    <string name="btn_generate">Create QR</string>
+    <string name="btn_save_qr">Save QR image</string>
+    <string name="gen_note">Your current WiFi name is filled in. Type its password — the app can\'t read saved passwords.</string>
+    <string name="gen_need_ssid">Type the WiFi name.</string>
+    <string name="gen_need_password">Type the password — or choose Open for an open WiFi.</string>
+    <string name="gen_done">QR ready — anyone who scans it gets the name and password of \'%1$s\'.</string>
+    <string name="gen_failed">Couldn\'t create the QR — shorten the name/password and try again.</string>
+    <string name="gen_saved">Saved — look in the gallery\'s WiFiScanner folder.</string>
+    <string name="gen_save_failed">Couldn\'t save.</string>
+
+    <!-- Crash report -->
+    <string name="crash_title">App crash report</string>
+    <string name="crash_info">The app crashed. Please screenshot the text below and send it so the cause can be fixed.</string>
+    <string name="crash_copy">Copy</string>
+    <string name="crash_later">Later</string>
+    <string name="crash_delete">Delete</string>
 </resources>

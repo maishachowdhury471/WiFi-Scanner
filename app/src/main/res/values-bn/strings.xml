@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ওয়াইফাই স্ক্যানার</string>
+    <string name="cd_theme_to_dark">ডার্ক মোড চালু করো</string>
+    <string name="cd_theme_to_light">লাইট মোড চালু করো</string>
+    <string name="cd_language">ভাষা</string>
+    <string name="cd_back">ফিরে যাও</string>
+
+    <string name="warning_permission">স্ক্যান করতে লোকেশনের অনুমতি দিতে হবে।</string>
+    <string name="warning_location_off">ফোনের লোকেশন বন্ধ আছে। চালু করো, নাহলে স্ক্যান খালি দেখাবে।</string>
+    <string name="toast_permission_denied">লোকেশনের অনুমতি না দিলে স্ক্যান দেখাবে না।</string>
+
+    <string name="tab_scan">স্ক্যান</string>
+    <string name="tab_my_wifi">আমার WiFi</string>
+    <string name="tab_channel">চ্যানেল</string>
+    <string name="tab_speed">স্পিড</string>
+    <string name="tab_devices">ডিভাইস</string>
+    <string name="tab_qr">QR</string>
+    <string name="tab_map">ম্যাপ</string>
+
+    <!-- Scan -->
+    <string name="btn_scan">আবার স্ক্যান করো</string>
+    <string name="scan_hint_initial">স্ক্যান করতে বোতাম চাপো।</string>
+    <string name="scan_scanning">স্ক্যান হচ্ছে…</string>
+    <string name="scan_none">কোনো WiFi পাওয়া যায়নি। লোকেশন চালু আছে কি না দেখো, আবার স্ক্যান করো।</string>
+    <string name="scan_permission_needed">অনুমতি দরকার — লোকেশনের অনুমতি দাও।</string>
+    <string name="scan_wifi_off">WiFi বন্ধ আছে — চালু করে স্ক্যান করো।</string>
+    <string name="toast_wifi_off">WiFi বন্ধ আছে</string>
+    <string name="scan_throttled">এইমাত্র স্ক্যান করা যায়নি (অ্যান্ড্রয়েডের সীমা) — আগের ফল দেখাচ্ছি, একটু পরে আবার চাপো।</string>
+    <string name="scan_failed">স্ক্যান শুরু করা যায়নি — একটু পরে আবার চাপো।</string>
+    <string name="scan_found">%1$dটি WiFi পাওয়া গেছে • %2$s • শক্তিশালীটা উপরে</string>
+    <string name="hidden_network">লুকানো নেটওয়ার্ক</string>
+    <string name="connected_prefix">যুক্ত আছেন — %1$s</string>
+    <string name="scan_line_signal">সিগন্যাল: %1$d dBm (%2$s) • %3$s • চ্যানেল %4$d</string>
+    <string name="scan_line_security">নিরাপত্তা: %1$s • BSSID: %2$s</string>
+    <string name="signal_excellent">খুব ভালো</string>
+    <string name="signal_good">ভালো</string>
+    <string name="signal_fair">মাঝারি</string>
+    <string name="signal_weak">দুর্বল</string>
+    <string name="signal_very_weak">খুব দুর্বল</string>
+    <string name="value_unknown">অজানা</string>
+    <string name="security_open_name">খোলা (পাসওয়ার্ড লাগে না)</string>
+
+    <!-- My WiFi -->
+    <string name="btn_refresh">তথ্য আবার দেখো</string>
+    <string name="signal_label_none">সিগন্যাল: কোনো WiFi-তে যুক্ত নেই</string>
+    <string name="signal_label">সিগন্যাল: %1$d dBm (%2$s)</string>
+    <string name="info_status">অবস্থা</string>
+    <string name="info_not_connected">কোনো WiFi-তে যুক্ত নেই — কোনো নেটওয়ার্কে যুক্ত হও।</string>
+    <string name="info_ssid">WiFi-র নাম</string>
+    <string name="info_bssid">রাউটার (BSSID)</string>
+    <string name="info_link_speed">লিংক স্পিড</string>
+    <string name="info_frequency">ফ্রিকোয়েন্সি</string>
+    <string name="info_frequency_value">%1$s • চ্যানেল %2$d</string>
+    <string name="info_phone_ip">ফোনের IP</string>
+    <string name="info_gateway">রাউটারের IP (গেটওয়ে)</string>
+    <string name="info_netmask">নেটমাস্ক</string>
+    <string name="info_dns1">DNS ১</string>
+    <string name="info_dns2">DNS ২</string>
+    <string name="info_lease">লিজের মেয়াদ</string>
+    <string name="info_lease_hours">%1$d ঘণ্টা</string>
+    <string name="info_internet">ইন্টারনেট</string>
+    <string name="internet_on">চালু আছে</string>
+    <string name="internet_off">নেই</string>
+
+    <string name="security_title">নিরাপত্তা চেক</string>
+    <string name="security_hint">প্রথমে স্ক্যান করো, তারপর এই WiFi নিরাপদ কি না জানাবে।</string>
+    <string name="security_not_connected">কোনো WiFi-তে যুক্ত নেই।</string>
+    <string name="security_unknown_scan">নিরাপত্তা জানা যায়নি — প্রথমে স্ক্যান করো।</string>
+    <string name="security_wpa3">সবচেয়ে ভালো — WPA3 সুরক্ষা আছে।</string>
+    <string name="security_wpa2">ভালো — WPA2 সুরক্ষা আছে।</string>
+    <string name="security_wpa">মোটামুটি — শুধু WPA; সম্ভব হলে রাউটারে WPA2/WPA3 করো।</string>
+    <string name="security_wep">খুব দুর্বল — WEP সহজে ভাঙা যায়; এক্ষুনি WPA2-তে বদলাও।</string>
+    <string name="security_open_warn">খোলা নেটওয়ার্ক — যে কেউ ঢুকতে পারে। ব্যাংক/পাসওয়ার্ডের কাজ এখানে করো না।</string>
+    <string name="router_responding">রাউটার সাড়া দিচ্ছে (%1$d ms)</string>
+    <string name="router_not_responding">রাউটার সাড়া দিচ্ছে না</string>
+    <string name="dns_ok">DNS কাজ করছে</string>
+    <string name="dns_fail">DNS কাজ করছে না</string>
+
+    <string name="data_title">ডেটা হিসাব (ফোন চালু হওয়ার পর থেকে)</string>
+    <string name="data_hint_none">WiFi-তে যুক্ত হলে ডেটা হিসাব দেখাবে।</string>
+    <string name="data_measuring">অ্যাপভিত্তিক হিসাব মাপা হচ্ছে…</string>
+    <string name="data_wifi">WiFi দিয়ে: ডাউন %1$s • আপ %2$s</string>
+    <string name="data_mobile">মোবাইল ডেটা দিয়ে: ডাউন %1$s • আপ %2$s</string>
+    <string name="data_top_apps">সবচেয়ে বেশি ডেটা খায়:</string>
+    <string name="data_unavailable">এই ফোনে অ্যাপভিত্তিক হিসাব দেখানো যায় না।</string>
+    <string name="data_failed">অ্যাপভিত্তিক হিসাব মাপা যায়নি।</string>
+
+    <string name="btn_wifi_settings">WiFi সেটিংস</string>
+    <string name="btn_router_page">রাউটারের পাতা</string>
+    <string name="toast_router_ip_missing">রাউটারের IP পাওয়া যায়নি — প্রথমে WiFi-তে যুক্ত হও।</string>
+    <string name="toast_browser_failed">ব্রাউজার খোলা যায়নি।</string>
+
+    <!-- Channel -->
+    <string name="channel_hint">প্রথমে স্ক্যান করো, তারপর এখানে চ্যানেলের ভিড় দেখাবে।</string>
+    <string name="channel_advice">সবচেয়ে ফাঁকা চ্যানেল: 2.4 GHz-এ %1$d, 5 GHz-এ %2$d। রাউটার এই চ্যানেলে বসালে নেট ভালো চলবে।</string>
+    <string name="channel_24_header">2.4 GHz চ্যানেল</string>
+    <string name="channel_5_header">5 GHz চ্যানেল</string>
+    <string name="channel_row_label">চ্যানেল %1$d</string>
+    <string name="channel_no_5ghz">আশেপাশে কোনো 5 GHz WiFi পাওয়া যায়নি।</string>
+
+    <!-- Speed -->
+    <string name="btn_speed">স্পিড মাপুন</string>
+    <string name="speed_hint">স্পিড মাপতে ইন্টারনেট লাগবে। ডাউনলোড আর আপলোড দুটোই মাপা হবে।</string>
+    <string name="speed_measuring">মাপা হচ্ছে… প্রথমে পিং, তারপর ডাউনলোড, তারপর আপলোড।</string>
+    <string name="speed_ping">পিং: %1$s</string>
+    <string name="speed_download">ডাউনলোড: %1$s</string>
+    <string name="speed_upload">আপলোড: %1$s</string>
+    <string name="speed_not_measured">মাপা যায়নি</string>
+    <string name="speed_failed">স্পিড মাপা যায়নি। ইন্টারনেট আছে কি না দেখো।</string>
+    <string name="diary_title">গতির ডায়েরি</string>
+    <string name="diary_empty">এখনো কোনো গতি মাপা হয়নি — স্পিড মাপলেই এখানে জমা হবে।</string>
+    <string name="diary_summary">মোট %1$d বার মাপা হয়েছে • সেরা ডাউনলোড %2$s • গড় %3$s</string>
+    <string name="diary_bucket">%1$s গড়: %2$s (%3$d বার)</string>
+    <string name="bucket_morning">সকালে</string>
+    <string name="bucket_midday">দুপুরে</string>
+    <string name="bucket_evening">সন্ধ্যায়</string>
+    <string name="bucket_night">রাতে</string>
+    <string name="diary_row">%1$s — ডাউন %2$s • আপ %3$s • পিং %4$s</string>
+    <string name="btn_clear_diary">ডায়েরি মুছো</string>
+    <string name="toast_diary_cleared">ডায়েরি মুছে ফেলা হয়েছে।</string>
+    <string name="chart_empty">এখনো কোনো গতি মাপা হয়নি</string>
+
+    <!-- Devices -->
+    <string name="devices_phones">ফোন যুক্ত আছে: %1$d টি</string>
+    <string name="devices_phones_unknown">ফোন যুক্ত আছে: — টি</string>
+    <string name="devices_others">অন্য ডিভাইস: %1$d টি  •  মোট: %2$d টি</string>
+    <string name="devices_others_unknown">অন্য ডিভাইস: — টি  •  মোট: — টি</string>
+    <string name="devices_live">লাইভ — প্রতি ৩০ সেকেন্ডে আপডেট হয়</string>
+    <string name="devices_live_updated">লাইভ — শেষ আপডেট: %1$s • প্রতি ৩০ সেকেন্ডে আপডেট হয়</string>
+    <string name="btn_devices_scan">এখনই খুঁজুন</string>
+    <string name="devices_hint">এই WiFi-তে যুক্ত ফোন/ডিভাইস খুঁজে দেখাবে। ১ মিনিট পর্যন্ত লাগতে পারে।</string>
+    <string name="devices_not_connected">প্রথমে WiFi-তে যুক্ত হও, তারপর ডিভাইস খুঁজো।</string>
+    <string name="devices_scanning_range">খোঁজা হচ্ছে… %1$s1 থেকে %1$s254</string>
+    <string name="devices_scanning_progress">খোঁজা হচ্ছে… %1$d/254</string>
+    <string name="devices_found">%1$dটি ডিভাইস পাওয়া গেছে (তোমার ফোনসহ)। ফোন চেনা আনুমানিক — কিছু ফোন অন্য ডিভাইসে দেখাতে পারে।</string>
+    <string name="devices_new_banner">নতুন ডিভাইস পাওয়া গেছে: %1$d টি — আগে এই WiFi-তে দেখা যায়নি। চেনা হলে নিচে সেভ করো।</string>
+    <string name="btn_save_known">সব চেনা হিসেবে সেভ করো</string>
+    <string name="toast_known_saved">সব ডিভাইস চেনা হিসেবে সেভ হয়েছে।</string>
+    <string name="device_phone">ফোন</string>
+    <string name="device_other">ডিভাইস</string>
+    <string name="device_tag_this_phone">  ←  তোমার ফোন</string>
+    <string name="device_tag_router">  ←  রাউটার</string>
+    <string name="device_tag_new">  •  নতুন</string>
+    <string name="devices_none">কোনো ডিভাইস পাওয়া যায়নি।</string>
+
+    <!-- QR tab -->
+    <string name="qr_intro">QR স্ক্যান করে WiFi-র নাম-পাসওয়ার্ড পাও, বা নিজের WiFi-র QR বানাও।</string>
+    <string name="btn_qr_scan">QR স্ক্যান করো</string>
+    <string name="btn_qr_create">নিজের WiFi-র QR বানাও</string>
+    <string name="qr_note">QR-এ যা থাকে স্ক্যানে সেটাই মেলে — মালিক QR না দিলে পাশের WiFi-র পাসওয়ার্ড পাওয়া যায় না।</string>
+
+    <!-- Map -->
+    <string name="map_intro">ঘরে ঘরে সিগন্যাল মেপে ম্যাপ বানাও — কোথায় নেট ভালো, কোথায় দুর্বল।</string>
+    <string name="map_now">এখন: %1$s — %2$d dBm (%3$s)</string>
+    <string name="map_now_none">এখন: কোনো WiFi-তে যুক্ত নেই</string>
+    <string name="map_room_hint">ঘরের নাম — যেমন: বসার ঘর</string>
+    <string name="btn_measure_room">এই ঘরে মাপো</string>
+    <string name="map_empty">এখনো কোনো ঘর মাপা হয়নি। ঘরের নাম লিখে \'এই ঘরে মাপো\' চাপো।</string>
+    <string name="map_best">সবচেয়ে ভালো: %1$s (%2$d dBm)</string>
+    <string name="map_worst">সবচেয়ে দুর্বল: %1$s (%2$d dBm)</string>
+    <string name="map_advice">রাউটার ভালো ঘরের কাছাকাছি — দুর্বল ঘরে নেট ধীর চলবে।</string>
+    <string name="map_room_default">ঘর %1$d</string>
+    <string name="btn_clear_map">ম্যাপ মুছো</string>
+    <string name="toast_map_cleared">ম্যাপ মুছে ফেলা হয়েছে।</string>
+    <string name="toast_connect_first_measure">প্রথমে WiFi-তে যুক্ত হও, তারপর মাপো।</string>
+    <string name="toast_room_measured">%1$s: %2$d dBm (%3$s)</string>
+
+    <string name="footer_version">ভার্সন %1$s</string>
+
+    <!-- QR screen -->
+    <string name="qr_title">WiFi QR</string>
+    <string name="mode_scan">স্ক্যান</string>
+    <string name="mode_create">বানাও</string>
+    <string name="qr_scan_hint">WiFi-র QR কোডটা ক্যামেরার সামনে ধরো।</string>
+    <string name="qr_camera_live">ক্যামেরা চালু আছে — QR ফ্রেমের ভেতরে ধরো।</string>
+    <string name="qr_searching">ক্যামেরা চালু আছে — QR খুঁজছি…</string>
+    <string name="qr_not_wifi">এটা WiFi QR না — WiFi-র QR আবার ধরো।</string>
+    <string name="qr_found">পাওয়া গেছে — নিচে নাম আর পাসওয়ার্ড।</string>
+    <string name="qr_result_ssid">WiFi: %1$s</string>
+    <string name="qr_result_security">নিরাপত্তা: %1$s%2$s</string>
+    <string name="qr_hidden_suffix">  •  লুকানো</string>
+    <string name="qr_result_password">পাসওয়ার্ড: %1$s</string>
+    <string name="qr_no_password">(নেই — খোলা WiFi)</string>
+    <string name="btn_connect">এই WiFi-তে যুক্ত হও</string>
+    <string name="btn_copy_password">পাসওয়ার্ড কপি করো</string>
+    <string name="btn_scan_again">আবার স্ক্যান করো</string>
+    <string name="qr_connect_unsupported">এই ফোনে অ্যাপ থেকে যুক্ত করা যায় না — পাসওয়ার্ড কপি করে WiFi সেটিংস থেকে যুক্ত হও।</string>
+    <string name="qr_connect_wep">WEP WiFi-তে অ্যাপ থেকে যুক্ত করা যায় না — পাসওয়ার্ড কপি করে WiFi সেটিংস থেকে যুক্ত হও।</string>
+    <string name="qr_connect_approve">অনুমোদন চাইলে Allow দাও — ফোন নিজে যুক্ত হবে।</string>
+    <string name="qr_connect_failed">যুক্ত করা যায়নি — পাসওয়ার্ড কপি করে WiFi সেটিংস থেকে যুক্ত হও।</string>
+    <string name="toast_no_password">এই WiFi-তে পাসওয়ার্ড নেই</string>
+    <string name="toast_password_copied">পাসওয়ার্ড কপি হয়েছে</string>
+    <string name="qr_camera_permission">ক্যামেরার অনুমতি না দিলে QR স্ক্যান করা যাবে না।</string>
+    <string name="toast_camera_permission">ক্যামেরার অনুমতি দরকার</string>
+    <string name="qr_camera_error">ক্যামেরা খোলা যায়নি (ত্রুটি %1$d)। অন্য অ্যাপ ক্যামেরা ব্যবহার করছে কি না দেখো।</string>
+    <string name="qr_camera_failed">ক্যামেরা খোলা যায়নি।</string>
+    <string name="qr_camera_start_failed">ক্যামেরা চালু করা যায়নি।</string>
+
+    <string name="gen_ssid_label">WiFi-র নাম</string>
+    <string name="gen_ssid_hint">যেমন: Aanisha</string>
+    <string name="gen_password_label">পাসওয়ার্ড</string>
+    <string name="gen_password_hint">WiFi-র পাসওয়ার্ড লেখো</string>
+    <string name="gen_security_label">নিরাপত্তা</string>
+    <string name="sec_open_option">খোলা (পাসওয়ার্ড নেই)</string>
+    <string name="gen_hidden">লুকানো নেটওয়ার্ক (নাম দেখা যায় না)</string>
+    <string name="btn_generate">QR বানাও</string>
+    <string name="btn_save_qr">QR ছবি সেভ করো</string>
+    <string name="gen_note">যুক্ত WiFi-র নাম বসিয়ে দিয়েছি। পাসওয়ার্ড লিখতে হবে — অ্যাপ সেভ করা পাসওয়ার্ড দেখতে পারে না।</string>
+    <string name="gen_need_ssid">WiFi-র নাম লেখো।</string>
+    <string name="gen_need_password">পাসওয়ার্ড লেখো — খোলা WiFi হলে \'খোলা\' বেছে নাও।</string>
+    <string name="gen_done">QR তৈরি — স্ক্যান করলেই \'%1$s\' WiFi-র নাম আর পাসওয়ার্ড মিলবে।</string>
+    <string name="gen_failed">QR বানানো যায়নি — নাম/পাসওয়ার্ড ছোট করে আবার চেষ্টা করো।</string>
+    <string name="gen_saved">সেভ হয়েছে — গ্যালারির WiFiScanner ফোল্ডারে দেখো।</string>
+    <string name="gen_save_failed">সেভ করা যায়নি।</string>
+
+    <!-- Crash report -->
+    <string name="crash_title">অ্যাপ বন্ধ হওয়ার কারণ</string>
+    <string name="crash_info">অ্যাপটা বন্ধ হয়ে গিয়েছিল। নিচের লেখাটার স্ক্রিনশট পাঠাও, তাহলে কারণটা ঠিক করা যাবে।</string>
+    <string name="crash_copy">কপি করো</string>
+    <string name="crash_later">পরে দেখব</string>
+    <string name="crash_delete">মুছে দাও</string>
+</resources>

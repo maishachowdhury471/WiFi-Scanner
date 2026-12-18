@@ -19,12 +19,17 @@ import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Looper;
 import android.provider.Settings;
 import android.text.format.Formatter;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -32,6 +37,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
@@ -89,6 +95,7 @@ public class MainActivity extends AppCompatActivity {
     private SpeedChartView speedChartView;
     private Set<String> lastSeenMacs = new HashSet<>();
     private String securityExtra = "";
+    private int currentTab = 0;
     private long lastSecurityCheckMs = 0;
     private long lastDataCheckMs = 0;
 
@@ -104,10 +111,10 @@ public class MainActivity extends AppCompatActivity {
                         showScanResults();
                         showChannels();
                     } else {
-                        scanStatus.setText("কোনো WiFi পাওয়া যায়নি। লোকেশন চালু আছে কি না দেখো, আরেকবার স্ক্যান করো।");
+                        scanStatus.setText(R.string.scan_none);
                     }
                 } catch (SecurityException e) {
-                    scanStatus.setText("অনুমতি দরকার — লোকেশনের অনুমতি দাও।");
+                    scanStatus.setText(R.string.scan_permission_needed);
                 }
             }
         }
@@ -230,7 +237,7 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         wifiManager = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-        prefs = getSharedPreferences("wifi_scanner", MODE_PRIVATE);
+        prefs = getSharedPreferences(WifiScannerApp.PREFS, MODE_PRIVATE);
 
         warningText = findViewById(R.id.warningText);
         scanStatus = findViewById(R.id.scanStatus);
@@ -272,26 +279,23 @@ public class MainActivity extends AppCompatActivity {
         speedChartView.setLayoutParams(chartLp);
         speedChartBox.addView(speedChartView);
 
-        findViewById(R.id.tabScan).setOnClickListener(v -> showSection(sectionScan));
-        findViewById(R.id.tabMyWifi).setOnClickListener(v -> { showSection(sectionMyWifi); showMyWifi(); });
-        findViewById(R.id.tabChannel).setOnClickListener(v -> { showSection(sectionChannel); showChannels(); });
-        findViewById(R.id.tabSpeed).setOnClickListener(v -> { showSection(sectionSpeed); showSpeedDiary(); });
-        findViewById(R.id.tabDevices).setOnClickListener(v -> {
-            showSection(sectionDevices);
-            if (!devicesScannedOnce) runDeviceScan();
-        });
-        findViewById(R.id.tabQr).setOnClickListener(v -> showSection(sectionQr));
-        findViewById(R.id.tabMap).setOnClickListener(v -> { showSection(sectionMap); showSignalMap(); });
+        int[] tabIds = {R.id.tabScan, R.id.tabMyWifi, R.id.tabChannel, R.id.tabSpeed,
+                R.id.tabDevices, R.id.tabQr, R.id.tabMap};
+        for (int i = 0; i < tabIds.length; i++) {
+            final int index = i;
+            findViewById(tabIds[i]).setOnClickListener(v -> selectTab(index));
+        }
+        setupHeaderControls();
         findViewById(R.id.btnMeasureRoom).setOnClickListener(v -> measureRoom());
         findViewById(R.id.btnClearMap).setOnClickListener(v -> {
             prefs.edit().remove("signal_map").apply();
             showSignalMap();
-            Toast.makeText(this, "ম্যাপ মুছে ফেলা হয়েছে।", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.toast_map_cleared, Toast.LENGTH_SHORT).show();
         });
         findViewById(R.id.btnClearDiary).setOnClickListener(v -> {
             prefs.edit().remove("speed_diary").apply();
             showSpeedDiary();
-            Toast.makeText(this, "ডায়েরি মুছে ফেলা হয়েছে।", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.toast_diary_cleared, Toast.LENGTH_SHORT).show();
         });
         btnSaveKnown.setOnClickListener(v -> saveKnownMacs());
         findViewById(R.id.btnOpenScan).setOnClickListener(v -> openQr("scan"));
@@ -305,10 +309,174 @@ public class MainActivity extends AppCompatActivity {
                 startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS)));
         findViewById(R.id.btnRouterPage).setOnClickListener(v -> openRouterPage());
 
+        if (savedInstanceState != null) {
+            currentTab = savedInstanceState.getInt("tab", 0);
+            ArrayList<ScanResult> saved = savedInstanceState.getParcelableArrayList("scan_results");
+            if (saved != null) lastResults = saved;
+            devicesScannedOnce = savedInstanceState.getBoolean("devices_scanned", false);
+            connectedSsid = savedInstanceState.getString("connected_ssid", "");
+        }
+        selectTab(currentTab);
+        if (!lastResults.isEmpty()) {
+            showScanResults();
+            showChannels();
+        }
         checkPermissions();
         handler.post(signalUpdater);
         handler.post(liveDevicesUpdater);
         CrashLog.showIfExists(this);
+    }
+
+    // ---------- Header: language switch + theme toggle ----------
+
+    private void setupHeaderControls() {
+        Button langEn = findViewById(R.id.langEn);
+        Button langBn = findViewById(R.id.langBn);
+        boolean bangla = WifiScannerApp.isBangla();
+        langEn.setSelected(!bangla);
+        langBn.setSelected(bangla);
+        langEn.setOnClickListener(v -> {
+            if (WifiScannerApp.isBangla()) WifiScannerApp.setLanguage("en");
+        });
+        langBn.setOnClickListener(v -> {
+            if (!WifiScannerApp.isBangla()) WifiScannerApp.setLanguage("bn");
+        });
+
+        ImageButton btnTheme = findViewById(R.id.btnTheme);
+        boolean night = AppCompatDelegate.getDefaultNightMode()
+                == AppCompatDelegate.MODE_NIGHT_YES;
+        btnTheme.setImageResource(night ? R.drawable.ic_sun : R.drawable.ic_moon);
+        btnTheme.setContentDescription(getString(night
+                ? R.string.cd_theme_to_light : R.string.cd_theme_to_dark));
+        btnTheme.setOnClickListener(v -> {
+            boolean toNight = AppCompatDelegate.getDefaultNightMode()
+                    != AppCompatDelegate.MODE_NIGHT_YES;
+            prefs.edit().putBoolean(WifiScannerApp.KEY_NIGHT_MODE, toNight).apply();
+            AppCompatDelegate.setDefaultNightMode(toNight
+                    ? AppCompatDelegate.MODE_NIGHT_YES
+                    : AppCompatDelegate.MODE_NIGHT_NO);
+        });
+
+        TextView footerVersion = findViewById(R.id.footerVersion);
+        try {
+            String version = getPackageManager()
+                    .getPackageInfo(getPackageName(), 0).versionName;
+            footerVersion.setText(getString(R.string.footer_version, version));
+        } catch (Exception ignored) {}
+    }
+
+    private void selectTab(int index) {
+        currentTab = index;
+        LinearLayout[] sections = {sectionScan, sectionMyWifi, sectionChannel, sectionSpeed,
+                sectionDevices, sectionQr, sectionMap};
+        showSection(sections[index]);
+        switch (index) {
+            case 1: showMyWifi(); break;
+            case 2: showChannels(); break;
+            case 3: showSpeedDiary(); break;
+            case 4: if (!devicesScannedOnce) runDeviceScan(); break;
+            case 6: showSignalMap(); break;
+            default: break;
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        // Keep the open tab and last scan across language/theme switches.
+        outState.putInt("tab", currentTab);
+        outState.putParcelableArrayList("scan_results", new ArrayList<>(lastResults));
+        outState.putBoolean("devices_scanned", devicesScannedOnce);
+        outState.putString("connected_ssid", connectedSsid);
+    }
+
+    // ---------- Visual helpers (premium olive/cream design) ----------
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private int color(int resId) {
+        return ContextCompat.getColor(this, resId);
+    }
+
+    private int signalColor(int level) {
+        if (level >= -60) return color(R.color.signal_strong);
+        if (level >= -70) return color(R.color.signal_medium);
+        return color(R.color.signal_weak);
+    }
+
+    private TextView cardRow(String text, float sizeSp, int colorRes) {
+        return cardRow(0, text, sizeSp, colorRes);
+    }
+
+    private TextView cardRow(int iconRes, String text, float sizeSp, int colorRes) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(sizeSp);
+        t.setTextColor(color(colorRes));
+        t.setLineSpacing(0, 1.3f);
+        t.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        if (iconRes != 0) {
+            Drawable icon = ContextCompat.getDrawable(this, iconRes);
+            if (icon != null) {
+                icon = icon.mutate();
+                icon.setTint(color(R.color.olive_text));
+                int size = dp(20);
+                icon.setBounds(0, 0, size, size);
+                t.setCompoundDrawablesRelative(icon, null, null, null);
+                t.setCompoundDrawablePadding(dp(10));
+            }
+        }
+        t.setBackgroundResource(R.drawable.bg_card);
+        t.setPadding(dp(16), dp(12), dp(16), dp(12));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 0, 0, dp(10));
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    // Label + proportional bar + value, used by channel rows.
+    private LinearLayout barRow(String label, float fraction, int barColor,
+                                String value, boolean dim) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(5), 0, dp(5));
+
+        TextView labelView = new TextView(this);
+        labelView.setText(label);
+        labelView.setTextSize(14);
+        labelView.setTextColor(color(dim ? R.color.sage : R.color.heading));
+        labelView.setLayoutParams(new LinearLayout.LayoutParams(
+                dp(98), LinearLayout.LayoutParams.WRAP_CONTENT));
+        row.addView(labelView);
+
+        FrameLayout track = new FrameLayout(this);
+        track.setBackgroundResource(R.drawable.bg_bar_track);
+        track.setLayoutParams(new LinearLayout.LayoutParams(
+                0, dp(8), 1f));
+        View fill = new View(this);
+        GradientDrawable fillBg = new GradientDrawable();
+        fillBg.setColor(barColor);
+        fillBg.setCornerRadius(dp(4));
+        fill.setBackground(fillBg);
+        track.addView(fill);
+        float f = Math.max(0f, Math.min(1f, fraction));
+        track.post(() -> fill.setLayoutParams(new FrameLayout.LayoutParams(
+                (int) (track.getWidth() * f), FrameLayout.LayoutParams.MATCH_PARENT)));
+        row.addView(track);
+
+        TextView valueView = new TextView(this);
+        valueView.setText(value);
+        valueView.setTextSize(13);
+        valueView.setTextColor(color(R.color.secondary));
+        valueView.setGravity(android.view.Gravity.END);
+        valueView.setLayoutParams(new LinearLayout.LayoutParams(
+                dp(40), LinearLayout.LayoutParams.WRAP_CONTENT));
+        row.addView(valueView);
+        return row;
     }
 
     private void showSection(LinearLayout section) {
@@ -320,6 +488,13 @@ public class MainActivity extends AppCompatActivity {
         sectionQr.setVisibility(View.GONE);
         sectionMap.setVisibility(View.GONE);
         section.setVisibility(View.VISIBLE);
+        int[] tabIds = {R.id.tabScan, R.id.tabMyWifi, R.id.tabChannel, R.id.tabSpeed,
+                R.id.tabDevices, R.id.tabQr, R.id.tabMap};
+        LinearLayout[] sections = {sectionScan, sectionMyWifi, sectionChannel, sectionSpeed,
+                sectionDevices, sectionQr, sectionMap};
+        for (int i = 0; i < tabIds.length; i++) {
+            findViewById(tabIds[i]).setSelected(sections[i] == section);
+        }
     }
 
     private void openQr(String mode) {
@@ -362,7 +537,7 @@ public class MainActivity extends AppCompatActivity {
         if (hasPermissions()) {
             startScan();
         } else {
-            Toast.makeText(this, "লোকেশনের অনুমতি না দিলে স্ক্যান দেখাবে না।", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.toast_permission_denied, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -380,11 +555,8 @@ public class MainActivity extends AppCompatActivity {
         boolean show = !hasPermissions() || !isLocationOn();
         warningText.setVisibility(show ? View.VISIBLE : View.GONE);
         if (show) {
-            if (!hasPermissions()) {
-                warningText.setText("⚠️ স্ক্যান করতে লোকেশনের অনুমতি দিতে হবে। অনুমতি না দিলে আশেপাশের WiFi দেখাবে না।");
-            } else {
-                warningText.setText("⚠️ ফোনের লোকেশন বন্ধ আছে। লোকেশন চালু করো, নাহলে স্ক্যান খালি দেখাবে।");
-            }
+            warningText.setText(hasPermissions()
+                    ? R.string.warning_location_off : R.string.warning_permission);
         }
     }
 
@@ -424,26 +596,26 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         if (!wifiManager.isWifiEnabled()) {
-            scanStatus.setText("WiFi বন্ধ আছে — ফোনের WiFi চালু করো, তারপর স্ক্যান করো।");
-            Toast.makeText(this, "WiFi বন্ধ আছে", Toast.LENGTH_SHORT).show();
+            scanStatus.setText(R.string.scan_wifi_off);
+            Toast.makeText(this, R.string.toast_wifi_off, Toast.LENGTH_SHORT).show();
             return;
         }
         updateWarning();
-        scanStatus.setText("স্ক্যান হচ্ছে…");
+        scanStatus.setText(R.string.scan_scanning);
         boolean started;
         try {
             started = wifiManager.startScan();
         } catch (SecurityException e) {
-            scanStatus.setText("অনুমতি দরকার — লোকেশনের অনুমতি দাও।");
+            scanStatus.setText(R.string.scan_permission_needed);
             return;
         }
         if (!started) {
             // Android limits scans (4 per 2 min). Show the last results instead.
             if (!lastResults.isEmpty()) {
                 showScanResults();
-                scanStatus.setText("এইমাত্র স্ক্যান করা যায়নি (অ্যান্ড্রয়েডের সীমা) — আগের ফল দেখাচ্ছি, একটু পরে আবার চাপো।");
+                scanStatus.setText(R.string.scan_throttled);
             } else {
-                scanStatus.setText("স্ক্যান শুরু করা যায়নি — একটু পরে আবার চাপো।");
+                scanStatus.setText(R.string.scan_failed);
             }
         }
     }
@@ -451,7 +623,7 @@ public class MainActivity extends AppCompatActivity {
     private void showScanResults() {
         scanResults.removeAllViews();
         if (lastResults.isEmpty()) {
-            scanStatus.setText("কোনো WiFi পাওয়া যায়নি।");
+            scanStatus.setText(R.string.scan_none);
             return;
         }
         // Strongest first, one row per SSID (strongest BSSID wins).
@@ -459,7 +631,8 @@ public class MainActivity extends AppCompatActivity {
         Collections.sort(sorted, (a, b) -> Integer.compare(b.level, a.level));
         Map<String, ScanResult> best = new HashMap<>();
         for (ScanResult r : sorted) {
-            String key = (r.SSID == null || r.SSID.isEmpty()) ? ("(লুকানো) " + r.BSSID) : r.SSID;
+            String key = (r.SSID == null || r.SSID.isEmpty())
+                    ? ("(" + getString(R.string.hidden_network) + ") " + r.BSSID) : r.SSID;
             if (!best.containsKey(key)) best.put(key, r);
         }
         List<ScanResult> rows = new ArrayList<>(best.values());
@@ -471,57 +644,87 @@ public class MainActivity extends AppCompatActivity {
             connectedSsid = info.getSSID().replace("\"", "");
         }
         String time = new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new Date());
-        scanStatus.setText(rows.size() + "টি WiFi পাওয়া গেছে • " + time + " • শক্তিশালীটা উপরে");
+        scanStatus.setText(getString(R.string.scan_found, rows.size(), time));
 
         for (ScanResult r : rows) {
             LinearLayout card = new LinearLayout(this);
-            card.setOrientation(LinearLayout.VERTICAL);
-            card.setBackgroundColor(0xFFFFFFFF);
-            card.setPadding(24, 20, 24, 20);
+            card.setOrientation(LinearLayout.HORIZONTAL);
+            card.setBackgroundResource(R.drawable.bg_card);
+            card.setPadding(dp(16), dp(14), dp(16), dp(14));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.setMargins(0, 0, 0, 16);
+            lp.setMargins(0, 0, 0, dp(10));
             card.setLayoutParams(lp);
 
-            String ssid = (r.SSID == null || r.SSID.isEmpty()) ? "লুকানো নেটওয়ার্ক" : r.SSID;
+            View accent = new View(this);
+            GradientDrawable accentBg = new GradientDrawable();
+            accentBg.setColor(signalColor(r.level));
+            accentBg.setCornerRadius(dp(3));
+            accent.setBackground(accentBg);
+            LinearLayout.LayoutParams accentLp = new LinearLayout.LayoutParams(dp(4),
+                    LinearLayout.LayoutParams.MATCH_PARENT);
+            accentLp.setMargins(0, dp(2), dp(14), dp(2));
+            accent.setLayoutParams(accentLp);
+            card.addView(accent);
+
+            LinearLayout cardBody = new LinearLayout(this);
+            cardBody.setOrientation(LinearLayout.VERTICAL);
+            cardBody.setLayoutParams(new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            card.addView(cardBody);
+
+            String ssid = (r.SSID == null || r.SSID.isEmpty())
+                    ? getString(R.string.hidden_network) : r.SSID;
             boolean isConnected = ssid.equals(connectedSsid);
             TextView title = new TextView(this);
-            title.setText((isConnected ? "✅ যুক্ত আছেন — " : "") + ssid + "  " + signalBars(r.level));
+            title.setText(isConnected
+                    ? getString(R.string.connected_prefix, ssid) : ssid);
             title.setTextSize(16);
-            title.setTextColor(0xFF0f172a);
+            title.setLineSpacing(0, 1.3f);
+            title.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            title.setTextColor(color(R.color.heading));
             title.setTypeface(null, android.graphics.Typeface.BOLD);
-            card.addView(title);
+            if (isConnected) {
+                Drawable check = ContextCompat.getDrawable(this, R.drawable.ic_check);
+                if (check != null) {
+                    check = check.mutate();
+                    check.setTint(color(R.color.signal_strong));
+                    int size = dp(18);
+                    check.setBounds(0, 0, size, size);
+                    title.setCompoundDrawablesRelative(check, null, null, null);
+                    title.setCompoundDrawablePadding(dp(7));
+                }
+            }
+            cardBody.addView(title);
 
             TextView line2 = new TextView(this);
-            line2.setText("সিগন্যাল: " + r.level + " dBm (" + signalWord(r.level) + ") • "
-                    + bandName(r.frequency) + " • চ্যানেল " + freqToChannel(r.frequency));
+            line2.setText(getString(R.string.scan_line_signal, r.level,
+                    signalWord(r.level), bandName(r.frequency), freqToChannel(r.frequency)));
             line2.setTextSize(13);
-            line2.setTextColor(0xFF334155);
-            card.addView(line2);
+            line2.setLineSpacing(0, 1.3f);
+            line2.setPadding(0, dp(4), 0, 0);
+            line2.setTextColor(color(R.color.secondary));
+            cardBody.addView(line2);
 
             TextView line3 = new TextView(this);
-            line3.setText("নিরাপত্তা: " + securityName(r.capabilities) + " • BSSID: " + r.BSSID);
-            line3.setTextSize(13);
-            line3.setTextColor(0xFF64748b);
-            card.addView(line3);
+            line3.setText(getString(R.string.scan_line_security,
+                    securityName(r.capabilities), r.BSSID));
+            line3.setTextSize(12);
+            line3.setLineSpacing(0, 1.3f);
+            line3.setPadding(0, dp(2), 0, 0);
+            line3.setTextColor(color(R.color.secondary));
+            cardBody.addView(line3);
 
             scanResults.addView(card);
         }
     }
 
-    private String signalBars(int level) {
-        if (level >= -50) return "▂▄▆█";
-        if (level >= -60) return "▂▄▆";
-        if (level >= -70) return "▂▄";
-        return "▂";
-    }
-
     private String signalWord(int level) {
-        if (level >= -50) return "খুব ভালো";
-        if (level >= -60) return "ভালো";
-        if (level >= -70) return "মাঝারি";
-        if (level >= -80) return "দুর্বল";
-        return "খুব দুর্বল";
+        if (level >= -50) return getString(R.string.signal_excellent);
+        if (level >= -60) return getString(R.string.signal_good);
+        if (level >= -70) return getString(R.string.signal_fair);
+        if (level >= -80) return getString(R.string.signal_weak);
+        return getString(R.string.signal_very_weak);
     }
 
     private int signalPercent(int level) {
@@ -548,12 +751,12 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private String securityName(String caps) {
-        if (caps == null) return "অজানা";
+        if (caps == null) return getString(R.string.value_unknown);
         if (caps.contains("WPA3")) return "WPA3";
         if (caps.contains("WPA2")) return "WPA2";
         if (caps.contains("WPA")) return "WPA";
         if (caps.contains("WEP")) return "WEP";
-        return "খোলা (পাসওয়ার্ড লাগে না)";
+        return getString(R.string.security_open_name);
     }
 
     // ---------- Channels ----------
@@ -561,7 +764,7 @@ public class MainActivity extends AppCompatActivity {
     private void showChannels() {
         channelList.removeAllViews();
         if (lastResults.isEmpty()) {
-            channelAdvice.setText("প্রথমে স্ক্যান ট্যাবে গিয়ে স্ক্যান করো, তারপর এখানে চ্যানেলের ভিড় দেখাবে।");
+            channelAdvice.setText(R.string.channel_hint);
             return;
         }
         Map<Integer, Integer> count24 = new HashMap<>();
@@ -577,17 +780,17 @@ public class MainActivity extends AppCompatActivity {
         }
         int best24 = bestChannel(count24, new int[]{1, 6, 11});
         int best5 = bestChannel(count5, new int[]{36, 40, 44, 48, 149, 153, 157, 161, 165});
-        channelAdvice.setText("✅ সবচেয়ে ফাঁকা চ্যানেল: 2.4 GHz-এ " + best24 + ", 5 GHz-এ " + best5
-                + "। রাউটার এই চ্যানেলে বসালে নেট ভালো চলবে।");
+        channelAdvice.setText(getString(R.string.channel_advice, best24, best5));
+        channelAdvice.setTextColor(color(R.color.heading));
 
-        addChannelHeader("2.4 GHz চ্যানেল (ভিড় বেশি হলে সিগন্যাল খারাপ হয়)");
+        addChannelHeader(getString(R.string.channel_24_header));
         int max24 = 1;
         for (int v : count24.values()) max24 = Math.max(max24, v);
         for (int ch = 1; ch <= 13; ch++) {
             int c = count24.getOrDefault(ch, 0);
             addChannelRow(ch, c, max24);
         }
-        addChannelHeader("5 GHz চ্যানেল");
+        addChannelHeader(getString(R.string.channel_5_header));
         int max5 = 1;
         for (int v : count5.values()) max5 = Math.max(max5, v);
         int[] chans5 = {36, 40, 44, 48, 52, 56, 60, 64, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 149, 153, 157, 161, 165};
@@ -597,8 +800,10 @@ public class MainActivity extends AppCompatActivity {
         }
         if (count5.isEmpty()) {
             TextView t = new TextView(this);
-            t.setText("আশেপাশে কোনো 5 GHz WiFi পাওয়া যায়নি।");
-            t.setTextColor(0xFF64748b);
+            t.setText(R.string.channel_no_5ghz);
+            t.setTextSize(14);
+            t.setTextColor(color(R.color.secondary));
+            t.setPadding(0, dp(4), 0, dp(4));
             channelList.addView(t);
         }
     }
@@ -616,23 +821,21 @@ public class MainActivity extends AppCompatActivity {
     private void addChannelHeader(String text) {
         TextView t = new TextView(this);
         t.setText(text);
-        t.setTextSize(15);
-        t.setTypeface(null, android.graphics.Typeface.BOLD);
-        t.setTextColor(0xFF0f172a);
-        t.setPadding(0, 16, 0, 6);
+        t.setTextSize(16);
+        t.setTypeface(android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD));
+        t.setTextColor(color(R.color.heading));
+        t.setPadding(0, dp(14), 0, dp(6));
         channelList.addView(t);
     }
 
     private void addChannelRow(int channel, int count, int max) {
-        TextView t = new TextView(this);
-        StringBuilder bar = new StringBuilder();
-        int n = max > 0 ? (int) Math.round(count * 12.0 / max) : 0;
-        for (int i = 0; i < n; i++) bar.append("█");
-        t.setText("চ্যানেল " + channel + ": " + bar + " " + count + "টি");
-        t.setTextSize(14);
-        t.setTextColor(count == 0 ? 0xFF64748b : 0xFF0f172a);
-        t.setPadding(0, 2, 0, 2);
-        channelList.addView(t);
+        float fraction = max > 0 ? count / (float) max : 0f;
+        int barColor = count == 0 ? color(R.color.sage)
+                : count * 3 >= max * 2 ? color(R.color.signal_weak)
+                : count * 3 >= max ? color(R.color.signal_medium)
+                : color(R.color.signal_strong);
+        channelList.addView(barRow(getString(R.string.channel_row_label, channel),
+                fraction, barColor, String.valueOf(count), count == 0));
     }
 
     // ---------- My WiFi ----------
@@ -642,34 +845,46 @@ public class MainActivity extends AppCompatActivity {
         WifiInfo info = null;
         try { info = wifiManager.getConnectionInfo(); } catch (Exception ignored) {}
         if (info == null || info.getNetworkId() == -1) {
-            myWifiSignalLabel.setText("সিগন্যাল: কোনো WiFi-তে যুক্ত নেই");
+            myWifiSignalLabel.setText(R.string.signal_label_none);
             myWifiSignalBar.setProgress(0);
-            addInfoRow("অবস্থা", "কোনো WiFi-তে যুক্ত নেই — ফোনের WiFi চালু করে কোনো নেটওয়ার্কে যুক্ত হও।");
-            securityResult.setText("কোনো WiFi-তে যুক্ত নেই।");
-            dataUsageResult.setText("WiFi-তে যুক্ত হলে ডেটা হিসাব দেখাবে।");
+            myWifiSignalBar.setProgressTintList(
+                    ColorStateList.valueOf(color(R.color.sage)));
+            addInfoRow(getString(R.string.info_status),
+                    getString(R.string.info_not_connected));
+            securityResult.setText(R.string.security_not_connected);
+            securityResult.setTextColor(color(R.color.secondary));
+            dataUsageResult.setText(R.string.data_hint_none);
             topAppsResult.setText("");
             return;
         }
-        String ssid = info.getSSID() != null ? info.getSSID().replace("\"", "") : "অজানা";
+        String ssid = info.getSSID() != null ? info.getSSID().replace("\"", "")
+                : getString(R.string.value_unknown);
         int rssi = info.getRssi();
-        myWifiSignalLabel.setText("সিগন্যাল: " + rssi + " dBm (" + signalWord(rssi) + ") " + signalBars(rssi));
+        myWifiSignalLabel.setText(getString(R.string.signal_label, rssi, signalWord(rssi)));
         myWifiSignalBar.setProgress(signalPercent(rssi));
-        addInfoRow("WiFi-র নাম", ssid);
-        addInfoRow("রাউটার (BSSID)", info.getBSSID() != null ? info.getBSSID() : "—");
-        addInfoRow("গতি (লিংক স্পিড)", info.getLinkSpeed() + " Mbps");
-        addInfoRow("ফ্রিকোয়েন্সি", bandName(info.getFrequency()) + " • চ্যানেল " + freqToChannel(info.getFrequency()));
-        addInfoRow("ফোনের IP", ipString(info.getIpAddress()));
+        myWifiSignalBar.setProgressTintList(ColorStateList.valueOf(signalColor(rssi)));
+        addInfoRow(getString(R.string.info_ssid), ssid);
+        addInfoRow(getString(R.string.info_bssid),
+                info.getBSSID() != null ? info.getBSSID() : "—");
+        addInfoRow(getString(R.string.info_link_speed), info.getLinkSpeed() + " Mbps");
+        addInfoRow(getString(R.string.info_frequency),
+                getString(R.string.info_frequency_value,
+                        bandName(info.getFrequency()), freqToChannel(info.getFrequency())));
+        addInfoRow(getString(R.string.info_phone_ip), ipString(info.getIpAddress()));
         DhcpInfo dhcp = wifiManager.getDhcpInfo();
         if (dhcp != null) {
-            addInfoRow("রাউটারের IP (গেটওয়ে)", ipString(dhcp.gateway));
-            addInfoRow("নেটমাস্ক", ipString(dhcp.netmask));
-            addInfoRow("DNS ১", ipString(dhcp.dns1));
-            addInfoRow("DNS ২", ipString(dhcp.dns2));
-            addInfoRow("লিজের মেয়াদ", (dhcp.leaseDuration / 3600) + " ঘণ্টা");
+            addInfoRow(getString(R.string.info_gateway), ipString(dhcp.gateway));
+            addInfoRow(getString(R.string.info_netmask), ipString(dhcp.netmask));
+            addInfoRow(getString(R.string.info_dns1), ipString(dhcp.dns1));
+            addInfoRow(getString(R.string.info_dns2), ipString(dhcp.dns2));
+            addInfoRow(getString(R.string.info_lease),
+                    getString(R.string.info_lease_hours, dhcp.leaseDuration / 3600));
         }
         ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
         NetworkInfo ni = cm != null ? cm.getActiveNetworkInfo() : null;
-        addInfoRow("ইন্টারনেট", (ni != null && ni.isConnected()) ? "চালু আছে ✅" : "নেই ❌");
+        addInfoRow(getString(R.string.info_internet),
+                getString(ni != null && ni.isConnected()
+                        ? R.string.internet_on : R.string.internet_off));
         showSecurityCheck(ssid);
         showDataUsage();
     }
@@ -678,8 +893,9 @@ public class MainActivity extends AppCompatActivity {
         TextView t = new TextView(this);
         t.setText(label + ": " + value);
         t.setTextSize(14);
-        t.setTextColor(0xFF0f172a);
-        t.setPadding(0, 4, 0, 4);
+        t.setLineSpacing(0, 1.3f);
+        t.setTextColor(color(R.color.heading));
+        t.setPadding(0, dp(5), 0, dp(5));
         myWifiInfo.addView(t);
     }
 
@@ -691,13 +907,13 @@ public class MainActivity extends AppCompatActivity {
         DhcpInfo dhcp = wifiManager.getDhcpInfo();
         String gw = dhcp != null ? ipString(dhcp.gateway) : "";
         if (gw.isEmpty() || gw.equals("0.0.0.0")) {
-            Toast.makeText(this, "রাউটারের IP পাওয়া যায়নি — প্রথমে WiFi-তে যুক্ত হও।", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.toast_router_ip_missing, Toast.LENGTH_LONG).show();
             return;
         }
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("http://" + gw)));
         } catch (Exception e) {
-            Toast.makeText(this, "ব্রাউজার খোলা যায়নি।", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.toast_browser_failed, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -708,7 +924,7 @@ public class MainActivity extends AppCompatActivity {
         speedRunning = true;
         speedProgress.setVisibility(View.VISIBLE);
         speedProgress.setProgress(0);
-        speedResult.setText("মাপা হচ্ছে… প্রথমে পিং, তারপর ডাউনলোড, তারপর আপলোড। একটু অপেক্ষা করো।");
+        speedResult.setText(R.string.speed_measuring);
         new Thread(() -> {
             StringBuilder out = new StringBuilder();
             final double[] vals = new double[]{-1, -1};
@@ -716,21 +932,26 @@ public class MainActivity extends AppCompatActivity {
             try {
                 long pingMs = measurePing("8.8.8.8", 53, 2000);
                 pingVal[0] = pingMs;
-                out.append("পিং: ").append(pingMs >= 0 ? pingMs + " ms" : "মাপা যায়নি").append("\n");
+                out.append(getString(R.string.speed_ping,
+                        pingMs >= 0 ? pingMs + " ms"
+                                : getString(R.string.speed_not_measured))).append("\n");
                 runOnUiThread(() -> speedProgress.setProgress(25));
 
                 double down = measureDownload();
                 vals[0] = down;
-                out.append("ডাউনলোড: ").append(down > 0 ? String.format(Locale.US, "%.1f Mbps", down) : "মাপা যায়নি").append("\n");
+                out.append(getString(R.string.speed_download,
+                        down > 0 ? String.format(Locale.US, "%.1f Mbps", down)
+                                : getString(R.string.speed_not_measured))).append("\n");
                 runOnUiThread(() -> speedProgress.setProgress(65));
 
                 double up = measureUpload();
                 vals[1] = up;
-                out.append("আপলোড: ").append(up > 0 ? String.format(Locale.US, "%.1f Mbps", up) : "মাপা যায়নি").append("\n");
-                out.append("\nনোট: স্পিড সার্ভার আর লাইনের উপর নির্ভর করে — একই সময়ে দুবার মাপলে একটু আলাদা আসতে পারে।");
+                out.append(getString(R.string.speed_upload,
+                        up > 0 ? String.format(Locale.US, "%.1f Mbps", up)
+                                : getString(R.string.speed_not_measured)));
                 runOnUiThread(() -> speedProgress.setProgress(100));
             } catch (Exception e) {
-                out.append("স্পিড মাপা যায়নি: ইন্টারনেট আছে কি না দেখো।");
+                out.append(getString(R.string.speed_failed));
             }
             String result = out.toString();
             runOnUiThread(() -> {
@@ -833,7 +1054,8 @@ public class MainActivity extends AppCompatActivity {
             JSONArray arr = new JSONArray(prefs.getString("signal_map", "[]"));
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.getJSONObject(i);
-                list.add(new MapEntry(o.optString("room", "ঘর"), o.optInt("dbm", -80), o.optLong("time", 0)));
+                list.add(new MapEntry(o.optString("room", getString(R.string.map_room_default, 1)),
+                        o.optInt("dbm", -80), o.optLong("time", 0)));
             }
         } catch (Exception ignored) {}
         return list;
@@ -859,12 +1081,12 @@ public class MainActivity extends AppCompatActivity {
             info = wifiManager.getConnectionInfo();
         } catch (Exception ignored) {}
         if (info == null || info.getNetworkId() == -1) {
-            Toast.makeText(this, "প্রথমে কোনো WiFi-তে যুক্ত হও, তারপর মাপো।", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.toast_connect_first_measure, Toast.LENGTH_LONG).show();
             return;
         }
         String room = roomNameInput.getText().toString().trim();
         if (room.isEmpty()) {
-            room = "ঘর " + (loadMapEntries().size() + 1);
+            room = getString(R.string.map_room_default, loadMapEntries().size() + 1);
         }
         int rssi = info.getRssi();
         List<MapEntry> list = loadMapEntries();
@@ -884,7 +1106,8 @@ public class MainActivity extends AppCompatActivity {
         saveMapEntries(list);
         roomNameInput.setText("");
         showSignalMap();
-        Toast.makeText(this, room + ": " + rssi + " dBm (" + signalWord(rssi) + ")", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, getString(R.string.toast_room_measured, room, rssi,
+                signalWord(rssi)), Toast.LENGTH_SHORT).show();
     }
 
     private void showSignalMap() {
@@ -894,34 +1117,77 @@ public class MainActivity extends AppCompatActivity {
         } catch (Exception ignored) {}
         if (info != null && info.getNetworkId() != -1) {
             String ssid = info.getSSID() != null ? info.getSSID().replace("\"", "") : "";
-            mapNow.setText("এখন: " + ssid + " — " + info.getRssi() + " dBm (" + signalWord(info.getRssi()) + ")");
+            mapNow.setText(getString(R.string.map_now, ssid, info.getRssi(),
+                    signalWord(info.getRssi())));
         } else {
-            mapNow.setText("এখন: কোনো WiFi-তে যুক্ত নেই");
+            mapNow.setText(R.string.map_now_none);
         }
         List<MapEntry> list = loadMapEntries();
         mapList.removeAllViews();
         if (list.isEmpty()) {
-            mapSummary.setText("এখনো কোনো ঘর মাপা হয়নি। ঘরের নাম লিখে 'এই ঘরে সিগন্যাল মাপো' চাপো।");
+            mapSummary.setText(R.string.map_empty);
             return;
         }
         Collections.sort(list, (a, b) -> Integer.compare(b.dbm, a.dbm));
         MapEntry best = list.get(0);
         MapEntry worst = list.get(list.size() - 1);
-        mapSummary.setText("✅ সবচেয়ে ভালো: " + best.room + " (" + best.dbm + " dBm)\n"
-                + "🔻 সবচেয়ে দুর্বল: " + worst.room + " (" + worst.dbm + " dBm)\n"
-                + "রাউটার ভালো ঘরের কাছাকাছি আছে — দুর্বল ঘরে নেট ধীর চলবে।");
+        mapSummary.setText(getString(R.string.map_best, best.room, best.dbm) + "\n"
+                + getString(R.string.map_worst, worst.room, worst.dbm) + "\n"
+                + getString(R.string.map_advice));
         SimpleDateFormat tf = new SimpleDateFormat("HH:mm", Locale.getDefault());
         for (MapEntry e : list) {
-            int n = Math.max(1, signalPercent(e.dbm) / 10);
-            StringBuilder bar = new StringBuilder();
-            for (int i = 0; i < n; i++) bar.append("█");
-            TextView t = new TextView(this);
-            t.setText(e.room + ": " + bar + " " + e.dbm + " dBm (" + signalWord(e.dbm) + ") • " + tf.format(new Date(e.time)));
-            t.setTextSize(14);
-            t.setTextColor(0xFF0f172a);
-            t.setPadding(0, 4, 0, 4);
-            mapList.addView(t);
+            mapList.addView(mapCard(e, tf.format(new Date(e.time))));
         }
+    }
+
+    // Room card: name + reading on top, signal bar below.
+    private LinearLayout mapCard(MapEntry e, String time) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.bg_card);
+        card.setPadding(dp(16), dp(12), dp(16), dp(14));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 0, 0, dp(10));
+        card.setLayoutParams(lp);
+
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView room = new TextView(this);
+        room.setText(e.room);
+        room.setTextSize(15);
+        room.setTypeface(null, android.graphics.Typeface.BOLD);
+        room.setTextColor(color(R.color.heading));
+        room.setLayoutParams(new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        top.addView(room);
+        TextView reading = new TextView(this);
+        reading.setText(e.dbm + " dBm (" + signalWord(e.dbm) + ") • " + time);
+        reading.setTextSize(13);
+        reading.setTextColor(color(R.color.secondary));
+        top.addView(reading);
+        card.addView(top);
+
+        FrameLayout track = new FrameLayout(this);
+        track.setBackgroundResource(R.drawable.bg_bar_track);
+        LinearLayout.LayoutParams trackLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(8));
+        trackLp.setMargins(0, dp(10), 0, 0);
+        track.setLayoutParams(trackLp);
+        View fill = new View(this);
+        GradientDrawable fillBg = new GradientDrawable();
+        fillBg.setColor(signalColor(e.dbm));
+        fillBg.setCornerRadius(dp(4));
+        fill.setBackground(fillBg);
+        track.addView(fill);
+        float fraction = signalPercent(e.dbm) / 100f;
+        track.post(() -> fill.setLayoutParams(new FrameLayout.LayoutParams(
+                (int) (track.getWidth() * fraction),
+                FrameLayout.LayoutParams.MATCH_PARENT)));
+        card.addView(track);
+        return card;
     }
 
     // ---------- Speed diary ----------
@@ -956,7 +1222,7 @@ public class MainActivity extends AppCompatActivity {
         speedChartView.setData(downs);
         speedDiaryList.removeAllViews();
         if (rows.isEmpty()) {
-            speedDiarySummary.setText("এখনো কোনো গতি মাপা হয়নি — উপরে স্পিড মাপলেই এখানে জমা হবে।");
+            speedDiarySummary.setText(R.string.diary_empty);
             return;
         }
         double best = 0, sum = 0;
@@ -975,30 +1241,29 @@ public class MainActivity extends AppCompatActivity {
             bucketSum[b] += r[1];
             bucketN[b]++;
         }
-        String[] bucketName = {"সকালে", "দুপুরে", "সন্ধ্যায়", "রাতে"};
+        String[] bucketName = {getString(R.string.bucket_morning),
+                getString(R.string.bucket_midday), getString(R.string.bucket_evening),
+                getString(R.string.bucket_night)};
         StringBuilder sb = new StringBuilder();
-        sb.append("মোট ").append(n).append(" বার মাপা হয়েছে • সেরা ডাউনলোড ")
-                .append(String.format(Locale.US, "%.1f Mbps", best))
-                .append(" • গড় ").append(String.format(Locale.US, "%.1f Mbps", n > 0 ? sum / n : 0));
+        sb.append(getString(R.string.diary_summary, n,
+                String.format(Locale.US, "%.1f Mbps", best),
+                String.format(Locale.US, "%.1f Mbps", n > 0 ? sum / n : 0)));
         for (int b = 0; b < 4; b++) {
             if (bucketN[b] > 0) {
-                sb.append("\n").append(bucketName[b]).append(" গড়: ")
-                        .append(String.format(Locale.US, "%.1f Mbps", bucketSum[b] / bucketN[b]))
-                        .append(" (").append(bucketN[b]).append(" বার)");
+                sb.append("\n").append(getString(R.string.diary_bucket, bucketName[b],
+                        String.format(Locale.US, "%.1f Mbps", bucketSum[b] / bucketN[b]),
+                        bucketN[b]));
             }
         }
         speedDiarySummary.setText(sb.toString());
         SimpleDateFormat df = new SimpleDateFormat("dd MMM HH:mm", Locale.getDefault());
         for (int i = rows.size() - 1; i >= Math.max(0, rows.size() - 5); i--) {
             double[] r = rows.get(i);
-            TextView t = new TextView(this);
-            t.setText(df.format(new Date((long) r[0])) + " — ডাউন " + String.format(Locale.US, "%.1f Mbps", r[1])
-                    + " • আপ " + String.format(Locale.US, "%.1f Mbps", r[2])
-                    + " • পিং " + (r[3] >= 0 ? (long) r[3] + " ms" : "—"));
-            t.setTextSize(13);
-            t.setTextColor(0xFF334155);
-            t.setPadding(0, 3, 0, 3);
-            speedDiaryList.addView(t);
+            speedDiaryList.addView(cardRow(getString(R.string.diary_row,
+                    df.format(new Date((long) r[0])),
+                    String.format(Locale.US, "%.1f Mbps", r[1]),
+                    String.format(Locale.US, "%.1f Mbps", r[2]),
+                    r[3] >= 0 ? (long) r[3] + " ms" : "—"), 13, R.color.secondary));
         }
     }
 
@@ -1013,19 +1278,27 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         String rating;
+        int ratingColor;
         if (caps == null) {
-            rating = "⚠️ নিরাপত্তা জানা যায়নি — প্রথমে স্ক্যান ট্যাবে গিয়ে স্ক্যান করো।";
+            rating = getString(R.string.security_unknown_scan);
+            ratingColor = R.color.secondary;
         } else if (caps.contains("WPA3")) {
-            rating = "🟢 সবচেয়ে ভালো — WPA3 সুরক্ষা আছে।";
+            rating = getString(R.string.security_wpa3);
+            ratingColor = R.color.signal_strong;
         } else if (caps.contains("WPA2")) {
-            rating = "🟢 ভালো — WPA2 সুরক্ষা আছে।";
+            rating = getString(R.string.security_wpa2);
+            ratingColor = R.color.signal_strong;
         } else if (caps.contains("WPA")) {
-            rating = "🟡 মোটামুটি — শুধু WPA; সম্ভব হলে রাউটারে WPA2/WPA3 করো।";
+            rating = getString(R.string.security_wpa);
+            ratingColor = R.color.signal_medium;
         } else if (caps.contains("WEP")) {
-            rating = "🔴 খুব দুর্বল — WEP সহজে ভাঙা যায়; এক্ষুনি WPA2-তে বদলাও।";
+            rating = getString(R.string.security_wep);
+            ratingColor = R.color.signal_weak;
         } else {
-            rating = "🔴 খোলা নেটওয়ার্ক — পাসওয়ার্ড লাগে না, যে কেউ ঢুকতে পারে। ব্যাংক/পাসওয়ার্ডের কাজ এখানে করো না।";
+            rating = getString(R.string.security_open_warn);
+            ratingColor = R.color.signal_weak;
         }
+        securityResult.setTextColor(color(ratingColor));
         securityResult.setText(rating + (securityExtra.isEmpty() ? "" : "\n" + securityExtra));
         long now = System.currentTimeMillis();
         if (now - lastSecurityCheckMs > 60000) {
@@ -1049,18 +1322,19 @@ public class MainActivity extends AppCompatActivity {
                 long t0 = System.currentTimeMillis();
                 try (Socket s = new Socket()) {
                     s.connect(new InetSocketAddress(gw, 80), 800);
-                    sb.append("রাউটার সাড়া দিচ্ছে (").append(System.currentTimeMillis() - t0).append(" ms)");
+                    sb.append(getString(R.string.router_responding,
+                            (int) (System.currentTimeMillis() - t0)));
                 } catch (Exception e) {
-                    sb.append("রাউটার সাড়া দিচ্ছে না");
+                    sb.append(getString(R.string.router_not_responding));
                 }
             }
             try {
                 InetAddress.getByName("google.com");
                 if (sb.length() > 0) sb.append(" • ");
-                sb.append("DNS কাজ করছে");
+                sb.append(getString(R.string.dns_ok));
             } catch (Exception e) {
                 if (sb.length() > 0) sb.append(" • ");
-                sb.append("DNS কাজ করছে না");
+                sb.append(getString(R.string.dns_fail));
             }
         } catch (Exception ignored) {}
         return sb.toString();
@@ -1073,8 +1347,10 @@ public class MainActivity extends AppCompatActivity {
         long mobTx = TrafficStats.getMobileTxBytes();
         long wifiRx = Math.max(0, totalRx - Math.max(0, mobRx));
         long wifiTx = Math.max(0, totalTx - Math.max(0, mobTx));
-        dataUsageResult.setText("WiFi দিয়ে: ডাউন " + formatBytes(wifiRx) + " • আপ " + formatBytes(wifiTx)
-                + "\nমোবাইল ডেটা দিয়ে: ডাউন " + formatBytes(Math.max(0, mobRx)) + " • আপ " + formatBytes(Math.max(0, mobTx)));
+        dataUsageResult.setText(getString(R.string.data_wifi,
+                        formatBytes(wifiRx), formatBytes(wifiTx))
+                + "\n" + getString(R.string.data_mobile,
+                        formatBytes(Math.max(0, mobRx)), formatBytes(Math.max(0, mobTx))));
         long now = System.currentTimeMillis();
         if (now - lastDataCheckMs > 60000) {
             lastDataCheckMs = now;
@@ -1097,11 +1373,11 @@ public class MainActivity extends AppCompatActivity {
                 rows.add(new String[]{label, String.valueOf(total)});
             }
             if (rows.isEmpty()) {
-                runOnUiThread(() -> topAppsResult.setText("এই ফোনে অ্যাপভিত্তিক হিসাব দেখানো যায় না।"));
+                runOnUiThread(() -> topAppsResult.setText(R.string.data_unavailable));
                 return;
             }
             Collections.sort(rows, (a, b) -> Long.compare(Long.parseLong(b[1]), Long.parseLong(a[1])));
-            StringBuilder sb = new StringBuilder("সবচেয়ে বেশি ডেটা খায়:");
+            StringBuilder sb = new StringBuilder(getString(R.string.data_top_apps));
             for (int i = 0; i < Math.min(5, rows.size()); i++) {
                 sb.append("\n").append(i + 1).append(". ").append(rows.get(i)[0]).append(" — ")
                         .append(formatBytes(Long.parseLong(rows.get(i)[1])));
@@ -1109,7 +1385,7 @@ public class MainActivity extends AppCompatActivity {
             String text = sb.toString();
             runOnUiThread(() -> topAppsResult.setText(text));
         } catch (Exception e) {
-            runOnUiThread(() -> topAppsResult.setText("অ্যাপভিত্তিক হিসাব মাপা যায়নি।"));
+            runOnUiThread(() -> topAppsResult.setText(R.string.data_failed));
         }
     }
 
@@ -1127,7 +1403,7 @@ public class MainActivity extends AppCompatActivity {
         prefs.edit().putStringSet("known_macs", updated).apply();
         newDeviceBanner.setVisibility(View.GONE);
         btnSaveKnown.setVisibility(View.GONE);
-        Toast.makeText(this, "সব ডিভাইস চেনা হিসেবে সেভ হয়েছে।", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, R.string.toast_known_saved, Toast.LENGTH_SHORT).show();
     }
 
     // ---------- Connected devices ----------
@@ -1139,7 +1415,7 @@ public class MainActivity extends AppCompatActivity {
         WifiInfo info = null;
         try { info = wifiManager.getConnectionInfo(); } catch (Exception ignored) {}
         if (info == null || info.getNetworkId() == -1) {
-            devicesStatus.setText("প্রথমে কোনো WiFi-তে যুক্ত হও, তারপর ডিভাইস খুঁজো।");
+            devicesStatus.setText(R.string.devices_not_connected);
             devicesRunning = false;
             return;
         }
@@ -1148,7 +1424,7 @@ public class MainActivity extends AppCompatActivity {
         String myIp = ipString(ip);
         DhcpInfo dhcp = wifiManager.getDhcpInfo();
         String gateway = dhcp != null ? ipString(dhcp.gateway) : "";
-        devicesStatus.setText("খোঁজা হচ্ছে… " + prefix + "1 থেকে " + prefix + "254");
+        devicesStatus.setText(getString(R.string.devices_scanning_range, prefix));
         ExecutorService pool = Executors.newFixedThreadPool(40);
         AtomicInteger done = new AtomicInteger(0);
         List<String> found = Collections.synchronizedList(new ArrayList<>());
@@ -1169,7 +1445,8 @@ public class MainActivity extends AppCompatActivity {
                 } finally {
                     int d = done.incrementAndGet();
                     if (d % 50 == 0) {
-                        runOnUiThread(() -> devicesStatus.setText("খোঁজা হচ্ছে… " + d + "/254"));
+                        runOnUiThread(() -> devicesStatus.setText(
+                                getString(R.string.devices_scanning_progress, d)));
                     }
                 }
             });
@@ -1198,10 +1475,11 @@ public class MainActivity extends AppCompatActivity {
                 }
                 int otherCount = hosts.size() - phoneCount;
                 String time = new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new Date());
-                phoneCountText.setText("📱 ফোন যুক্ত আছে: " + phoneCount + " টি");
-                otherCountText.setText("💻 অন্য ডিভাইস: " + otherCount + " টি   •   মোট: " + hosts.size() + " টি");
-                devicesUpdatedText.setText("🟢 লাইভ — শেষ আপডেট: " + time + " • প্রতি ৩০ সেকেন্ডে নিজে নিজে আপডেট হয়");
-                devicesStatus.setText(hosts.size() + "টি ডিভাইস পাওয়া গেছে (তোমার ফোনসহ)। ফোন চেনা আনুমানিক — MAC দেখে বোঝা যায়, কিছু ফোন অন্য ডিভাইসে দেখাতে পারে। নতুন ডিভাইস শুধু স্ক্যানের সময় ধরা পড়ে — সারাক্ষণ নয়।");
+                phoneCountText.setText(getString(R.string.devices_phones, phoneCount));
+                otherCountText.setText(getString(R.string.devices_others,
+                        otherCount, hosts.size()));
+                devicesUpdatedText.setText(getString(R.string.devices_live_updated, time));
+                devicesStatus.setText(getString(R.string.devices_found, hosts.size()));
                 // New-device alert: compare against MACs seen before.
                 Set<String> currentMacs = new HashSet<>();
                 for (String host : hosts) {
@@ -1210,65 +1488,48 @@ public class MainActivity extends AppCompatActivity {
                 }
                 lastSeenMacs = new HashSet<>(currentMacs);
                 Set<String> known = prefs.getStringSet("known_macs", null);
+                Set<String> newMacs = new HashSet<>();
                 if (known == null) {
                     // First scan ever: remember everything as the baseline.
                     prefs.edit().putStringSet("known_macs", new HashSet<>(currentMacs)).apply();
                     newDeviceBanner.setVisibility(View.GONE);
                     btnSaveKnown.setVisibility(View.GONE);
                 } else {
-                    Set<String> newMacs = new HashSet<>(currentMacs);
+                    newMacs = new HashSet<>(currentMacs);
                     newMacs.removeAll(known);
                     if (newMacs.isEmpty()) {
                         newDeviceBanner.setVisibility(View.GONE);
                         btnSaveKnown.setVisibility(View.GONE);
                     } else {
-                        newDeviceBanner.setText("🆕 নতুন ডিভাইস পাওয়া গেছে: " + newMacs.size()
-                                + " টি — আগে এই WiFi-তে দেখা যায়নি। চেনা হলে নিচের বোতামে সেভ করো।");
+                        newDeviceBanner.setText(getString(
+                                R.string.devices_new_banner, newMacs.size()));
                         newDeviceBanner.setVisibility(View.VISIBLE);
                         btnSaveKnown.setVisibility(View.VISIBLE);
                     }
-                    devicesList.removeAllViews();
-                    for (String host : hosts) {
-                        String tag = "";
-                        boolean phone = isPhone(arp.get(host), host.equals(myIp));
-                        if (host.equals(myIp)) tag = " ← তোমার ফোন";
-                        else if (host.equals(gateway)) tag = " ← রাউটার";
-                        String mac = arp.get(host);
-                        if (mac != null && newMacs.contains(mac.toUpperCase(Locale.US))) tag += " 🆕 নতুন!";
-                        TextView t = new TextView(MainActivity.this);
-                        t.setText((phone ? "📱 ফোন: " : "🔌 ") + host + "   MAC: " + arp.get(host) + tag);
-                        t.setTextSize(14);
-                        t.setTextColor(0xFF0f172a);
-                        t.setPadding(0, 4, 0, 4);
-                        devicesList.addView(t);
-                    }
-                    if (hosts.isEmpty()) {
-                        TextView t = new TextView(MainActivity.this);
-                        t.setText("কোনো ডিভাইস পাওয়া যায়নি।");
-                        t.setTextColor(0xFF64748b);
-                        devicesList.addView(t);
-                    }
-                    devicesRunning = false;
-                    return;
                 }
                 devicesList.removeAllViews();
                 for (String host : hosts) {
-                    String tag = "";
                     boolean phone = isPhone(arp.get(host), host.equals(myIp));
-                    if (host.equals(myIp)) tag = " ← তোমার ফোন";
-                    else if (host.equals(gateway)) tag = " ← রাউটার";
-                    TextView t = new TextView(MainActivity.this);
-                    t.setText((phone ? "📱 ফোন: " : "🔌 ") + host + "   MAC: " + arp.get(host) + tag);
-                    t.setTextSize(14);
-                    t.setTextColor(0xFF0f172a);
-                    t.setPadding(0, 4, 0, 4);
-                    devicesList.addView(t);
+                    String tag = "";
+                    if (host.equals(myIp)) {
+                        tag = getString(R.string.device_tag_this_phone);
+                    } else if (host.equals(gateway)) {
+                        tag = getString(R.string.device_tag_router);
+                    }
+                    String mac = arp.get(host);
+                    if (mac != null && newMacs.contains(mac.toUpperCase(Locale.US))) {
+                        tag += getString(R.string.device_tag_new);
+                    }
+                    String label = getString(phone
+                            ? R.string.device_phone : R.string.device_other);
+                    devicesList.addView(cardRow(
+                            phone ? R.drawable.ic_phone : R.drawable.ic_device,
+                            label + ": " + host + "   MAC: " + mac + tag,
+                            14, R.color.heading));
                 }
                 if (hosts.isEmpty()) {
-                    TextView t = new TextView(MainActivity.this);
-                    t.setText("কোনো ডিভাইস পাওয়া যায়নি।");
-                    t.setTextColor(0xFF64748b);
-                    devicesList.addView(t);
+                    devicesList.addView(cardRow(getString(R.string.devices_none),
+                            14, R.color.secondary));
                 }
                 devicesRunning = false;
             });

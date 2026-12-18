@@ -1,7 +1,6 @@
 package com.maisha.wifiscanner.app;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -9,6 +8,9 @@ import android.os.Build;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+
+import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -21,9 +23,8 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * অ্যাপ বন্ধ হয়ে গেলে (ক্র্যাশ) কারণটা ফাইলে লিখে রাখে।
- * পরের বার অ্যাপ খুললে কারণটা স্ক্রিনে দেখায়, যাতে স্ক্রিনশট পাঠিয়ে
- * আসল সমস্যাটা ঠিক করা যায়।
+ * If the app crashes, the cause is written to a file and shown on the
+ * next launch, so a screenshot of it can pinpoint the real problem.
  */
 public class CrashLog {
     private static final String FILE = "crash-log.txt";
@@ -43,15 +44,15 @@ public class CrashLog {
         try {
             StringWriter sw = new StringWriter();
             PrintWriter pw = new PrintWriter(sw);
-            pw.println("সময়: " + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(new Date()));
+            pw.println("Time: " + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(new Date()));
             String version = "?";
             try {
                 android.content.pm.PackageInfo pi = ctx.getPackageManager()
                         .getPackageInfo(ctx.getPackageName(), 0);
                 version = pi.versionName + " (" + pi.versionCode + ")";
             } catch (Exception ignored) {}
-            pw.println("অ্যাপ: ওয়াইফাই স্ক্যানার " + version);
-            pw.println("ফোন: " + Build.MANUFACTURER + " " + Build.MODEL + " — Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")");
+            pw.println("App: WiFi Scanner " + version);
+            pw.println("Phone: " + Build.MANUFACTURER + " " + Build.MODEL + " — Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")");
             pw.println();
             e.printStackTrace(pw);
             pw.close();
@@ -83,14 +84,17 @@ public class CrashLog {
     public static void showIfExists(Activity act) {
         String log = read(act);
         if (log == null || log.isEmpty()) return;
+        int pad = (int) (20 * act.getResources().getDisplayMetrics().density);
         TextView info = new TextView(act);
-        info.setText("অ্যাপটা বন্ধ হয়ে গিয়েছিল। নিচের লেখাটার স্ক্রিনশট নিয়ে পাঠাও, তাহলে আসল কারণটা ঠিক করে দিতে পারব।");
-        info.setPadding(24, 16, 24, 8);
+        info.setText(R.string.crash_info);
+        info.setPadding(pad, pad, pad, pad / 3);
         info.setTextSize(14);
+        info.setTextColor(ContextCompat.getColor(act, R.color.heading));
         TextView tv = new TextView(act);
         tv.setText(log);
         tv.setTextSize(11);
-        tv.setPadding(24, 8, 24, 16);
+        tv.setPadding(pad, pad / 3, pad, pad);
+        tv.setTextColor(ContextCompat.getColor(act, R.color.secondary));
         tv.setTextIsSelectable(true);
         ScrollView sv = new ScrollView(act);
         sv.addView(tv);
@@ -99,14 +103,14 @@ public class CrashLog {
         layout.addView(info);
         layout.addView(sv);
         new AlertDialog.Builder(act)
-                .setTitle("অ্যাপ বন্ধ হওয়ার কারণ")
+                .setTitle(R.string.crash_title)
                 .setView(layout)
-                .setPositiveButton("📋 কপি করো", (d, w) -> {
+                .setPositiveButton(R.string.crash_copy, (d, w) -> {
                     ClipboardManager cm = (ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE);
                     cm.setPrimaryClip(ClipData.newPlainText("crash log", log));
                 })
-                .setNegativeButton("পরে দেখব", null)
-                .setNeutralButton("মুছে দাও", (d, w) -> clear(act))
+                .setNegativeButton(R.string.crash_later, null)
+                .setNeutralButton(R.string.crash_delete, (d, w) -> clear(act))
                 .show();
     }
 }
