@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/qrRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/cream_bg"
@@ -7,19 +8,20 @@
 
     <!-- Header -->
     <LinearLayout
+        android:id="@+id/qrHeader"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingLeft="12dp"
+        android:paddingStart="12dp"
         android:paddingTop="16dp"
-        android:paddingRight="20dp"
+        android:paddingEnd="20dp"
         android:paddingBottom="14dp">
 
         <ImageButton
             android:id="@+id/btnBack"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
             android:background="@drawable/bg_circle_button"
             android:contentDescription="@string/cd_back"
             android:padding="10dp"
@@ -29,7 +31,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="14dp"
+            android:layout_marginStart="14dp"
             android:drawableStart="@drawable/ic_qr"
             android:drawablePadding="10dp"
             android:drawableTint="@color/olive_text"
@@ -50,11 +52,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:paddingLeft="16dp"
+        android:paddingStart="16dp"
         android:paddingTop="14dp"
-        android:paddingRight="16dp">
+        android:paddingEnd="16dp">
 
-        <Button
+        <com.maisha.wifiscanner.app.IconButton
             android:id="@+id/btnModeScan"
             style="@style/Widget.Wifi.ModeTab"
             android:layout_width="0dp"
@@ -63,12 +65,12 @@
             android:drawableStart="@drawable/ic_camera"
             android:text="@string/mode_scan" />
 
-        <Button
+        <com.maisha.wifiscanner.app.IconButton
             android:id="@+id/btnModeGen"
             style="@style/Widget.Wifi.ModeTab"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="10dp"
+            android:layout_marginStart="10dp"
             android:layout_weight="1"
             android:drawableStart="@drawable/ic_plus"
             android:text="@string/mode_create" />
@@ -84,9 +86,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingLeft="16dp"
+            android:paddingStart="16dp"
             android:paddingTop="14dp"
-            android:paddingRight="16dp"
+            android:paddingEnd="16dp"
             android:paddingBottom="24dp">
 
             <!-- SCAN -->
@@ -100,12 +102,20 @@
                     android:layout_width="match_parent"
                     android:layout_height="320dp"
                     android:background="@drawable/bg_camera_frame"
-                    android:padding="6dp">
+                    android:clipChildren="true"
+                    android:clipToOutline="true">
 
                     <TextureView
                         android:id="@+id/previewView"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent" />
+
+                    <!-- Centered scan guide, aligned with the preview center -->
+                    <com.maisha.wifiscanner.app.ScanGuideView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no" />
                 </FrameLayout>
 
                 <TextView
@@ -113,6 +123,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
+                    android:gravity="center"
                     android:lineSpacingMultiplier="1.35"
                     android:text="@string/qr_scan_hint"
                     android:textColor="@color/secondary"
@@ -160,7 +171,7 @@
                         android:textColor="@color/secondary"
                         android:textSize="14sp" />
 
-                    <Button
+                    <com.maisha.wifiscanner.app.IconButton
                         android:id="@+id/btnConnect"
                         style="@style/Widget.Wifi.ButtonPrimary"
                         android:layout_width="match_parent"
@@ -169,7 +180,7 @@
                         android:drawableStart="@drawable/ic_check"
                         android:text="@string/btn_connect" />
 
-                    <Button
+                    <com.maisha.wifiscanner.app.IconButton
                         android:id="@+id/btnCopyPass"
                         style="@style/Widget.Wifi.ButtonSecondary"
                         android:layout_width="match_parent"
@@ -178,7 +189,7 @@
                         android:drawableStart="@drawable/ic_copy"
                         android:text="@string/btn_copy_password" />
 
-                    <Button
+                    <com.maisha.wifiscanner.app.IconButton
                         android:id="@+id/btnScanAgain"
                         style="@style/Widget.Wifi.ButtonSecondary"
                         android:layout_width="match_parent"
@@ -229,10 +240,11 @@
                         android:layout_marginTop="8dp"
                         android:background="@drawable/bg_input"
                         android:hint="@string/gen_ssid_hint"
+                        android:importantForAutofill="no"
                         android:inputType="text"
                         android:minHeight="52dp"
-                        android:paddingLeft="16dp"
-                        android:paddingRight="16dp"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
                         android:textColor="@color/heading"
                         android:textColorHint="@color/sage"
                         android:textSize="15sp" />
@@ -254,10 +266,12 @@
                         android:layout_marginTop="8dp"
                         android:background="@drawable/bg_input"
                         android:hint="@string/gen_password_hint"
+                        android:importantForAutofill="no"
                         android:inputType="textPassword"
+                        android:saveEnabled="false"
                         android:minHeight="52dp"
-                        android:paddingLeft="16dp"
-                        android:paddingRight="16dp"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
                         android:textColor="@color/heading"
                         android:textColorHint="@color/sage"
                         android:textSize="15sp" />
@@ -292,7 +306,7 @@
                         android:textSize="14sp" />
                 </LinearLayout>
 
-                <Button
+                <com.maisha.wifiscanner.app.IconButton
                     android:id="@+id/btnGenerate"
                     style="@style/Widget.Wifi.ButtonPrimary"
                     android:layout_width="match_parent"
@@ -312,7 +326,7 @@
                     android:padding="16dp"
                     android:visibility="gone" />
 
-                <Button
+                <com.maisha.wifiscanner.app.IconButton
                     android:id="@+id/btnSaveQr"
                     style="@style/Widget.Wifi.ButtonSecondary"
                     android:layout_width="match_parent"

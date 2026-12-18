@@ -6,9 +6,9 @@
     <string name="cd_language">ভাষা</string>
     <string name="cd_back">ফিরে যাও</string>
 
-    <string name="warning_permission">স্ক্যান করতে লোকেশনের অনুমতি দিতে হবে।</string>
-    <string name="warning_location_off">ফোনের লোকেশন বন্ধ আছে। চালু করো, নাহলে স্ক্যান খালি দেখাবে।</string>
-    <string name="toast_permission_denied">লোকেশনের অনুমতি না দিলে স্ক্যান দেখাবে না।</string>
+    <string name="warning_permission">স্ক্যান করতে অনুমতি দিতে হবে। অনুমতি দিতে এখানে চাপ দাও।</string>
+    <string name="warning_location_off">ফোনের লোকেশন বন্ধ আছে। চালু করতে এখানে চাপ দাও, নাহলে স্ক্যান খালি দেখাবে।</string>
+    <string name="toast_permission_denied">অনুমতি না দিলে স্ক্যান দেখাবে না।</string>
 
     <string name="tab_scan">স্ক্যান</string>
     <string name="tab_my_wifi">আমার WiFi</string>
@@ -94,6 +94,7 @@
     <!-- Channel -->
     <string name="channel_hint">প্রথমে স্ক্যান করো, তারপর এখানে চ্যানেলের ভিড় দেখাবে।</string>
     <string name="channel_advice">সবচেয়ে ফাঁকা চ্যানেল: 2.4 GHz-এ %1$d, 5 GHz-এ %2$d। রাউটার এই চ্যানেলে বসালে নেট ভালো চলবে।</string>
+    <string name="channel_advice_24only">সবচেয়ে ফাঁকা চ্যানেল: 2.4 GHz-এ %1$d। রাউটার এই চ্যানেলে বসালে নেট ভালো চলবে।</string>
     <string name="channel_24_header">2.4 GHz চ্যানেল</string>
     <string name="channel_5_header">5 GHz চ্যানেল</string>
     <string name="channel_row_label">চ্যানেল %1$d</string>
@@ -208,6 +209,8 @@
     <string name="btn_save_qr">QR ছবি সেভ করো</string>
     <string name="gen_note">যুক্ত WiFi-র নাম বসিয়ে দিয়েছি। পাসওয়ার্ড লিখতে হবে — অ্যাপ সেভ করা পাসওয়ার্ড দেখতে পারে না।</string>
     <string name="gen_need_ssid">WiFi-র নাম লেখো।</string>
+    <string name="gen_ssid_too_long">WiFi-র নাম বেশি লম্বা — সর্বোচ্চ ৩২ অক্ষর।</string>
+    <string name="gen_password_length">WPA পাসওয়ার্ড ৮–৬৩ অক্ষরের হতে হবে।</string>
     <string name="gen_need_password">পাসওয়ার্ড লেখো — খোলা WiFi হলে \'খোলা\' বেছে নাও।</string>
     <string name="gen_done">QR তৈরি — স্ক্যান করলেই \'%1$s\' WiFi-র নাম আর পাসওয়ার্ড মিলবে।</string>
     <string name="gen_failed">QR বানানো যায়নি — নাম/পাসওয়ার্ড ছোট করে আবার চেষ্টা করো।</string>

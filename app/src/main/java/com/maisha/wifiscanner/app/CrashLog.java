@@ -62,7 +62,7 @@ public class CrashLog {
         } catch (Exception ignored) {}
     }
 
-    public static String read(Context ctx) {
+    private static String read(Context ctx) {
         File f = new File(ctx.getFilesDir(), FILE);
         if (!f.exists()) return null;
         try {
@@ -82,6 +82,7 @@ public class CrashLog {
     }
 
     public static void showIfExists(Activity act) {
+        if (act.isFinishing() || act.isDestroyed()) return;
         String log = read(act);
         if (log == null || log.isEmpty()) return;
         int pad = (int) (20 * act.getResources().getDisplayMetrics().density);

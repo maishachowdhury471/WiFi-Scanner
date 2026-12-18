@@ -2,12 +2,15 @@ package com.maisha.wifiscanner.app;
 
 import android.Manifest;
 import android.content.ClipData;
+import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.ImageFormat;
+import android.graphics.Matrix;
+import android.graphics.RectF;
 import android.graphics.SurfaceTexture;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCaptureSession;
@@ -18,6 +21,7 @@ import android.hardware.camera2.CaptureRequest;
 import android.hardware.camera2.params.StreamConfigurationMap;
 import android.media.Image;
 import android.media.ImageReader;
+import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
@@ -27,6 +31,8 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.PersistableBundle;
+import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.MediaStore;
 import android.view.Surface;
@@ -46,6 +52,8 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.BinaryBitmap;
@@ -59,6 +67,8 @@ import com.google.zxing.common.HybridBinarizer;
 import com.google.zxing.qrcode.QRCodeWriter;
 import com.google.zxing.PlanarYUVLuminanceSource;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -89,6 +99,9 @@ public class QrActivity extends AppCompatActivity {
     private Handler bgHandler;
     private MultiFormatReader reader;
     private volatile boolean scanning = false;
+    private volatile boolean cameraWanted = false;
+    private boolean generateMode = false;
+    private int sensorOrientation = 90;
     private boolean firstFrameSeen = false;
     private boolean cameraOpening = false;
     private boolean permissionRequesting = false;
@@ -141,8 +154,11 @@ public class QrActivity extends AppCompatActivity {
         // Prefill the connected WiFi's name (password cannot be read — user types it).
         try {
             WifiInfo info = wifiManager.getConnectionInfo();
-            if (info != null && info.getSSID() != null) {
-                etSsid.setText(info.getSSID().replace("\"", ""));
+            if (info != null) {
+                String ssid = MainActivity.cleanSsid(info.getSSID());
+                if (!ssid.isEmpty() && etSsid.getText().toString().isEmpty()) {
+                    etSsid.setText(ssid);
+                }
             }
         } catch (Exception ignored) {}
 
@@ -160,14 +176,34 @@ public class QrActivity extends AppCompatActivity {
         findViewById(R.id.btnGenerate).setOnClickListener(v -> generateQr());
         findViewById(R.id.btnSaveQr).setOnClickListener(v -> saveQr());
 
-        if ("generate".equals(getIntent().getStringExtra(EXTRA_MODE))) {
+        applyWindowInsets();
+        boolean startInGenerate = "generate".equals(getIntent().getStringExtra(EXTRA_MODE));
+        if (savedInstanceState != null) {
+            // Recreated (theme/language switch): stay on the tab the user
+            // was actually on, not the one the intent first asked for.
+            startInGenerate = savedInstanceState.getBoolean("generate_mode", startInGenerate);
+        }
+        if (startInGenerate) {
             showGen();
         } else {
             showScan();
         }
     }
 
+    // Android 15 edge-to-edge: keep the header clear of the status bar.
+    private void applyWindowInsets() {
+        View header = findViewById(R.id.qrHeader);
+        int headerTop = header.getPaddingTop();
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.qrRoot), (v, insets) -> {
+            int top = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
+            header.setPadding(header.getPaddingLeft(), headerTop + top,
+                    header.getPaddingRight(), header.getPaddingBottom());
+            return insets;
+        });
+    }
+
     private void showScan() {
+        generateMode = false;
         findViewById(R.id.btnModeScan).setSelected(true);
         findViewById(R.id.btnModeGen).setSelected(false);
         genBox.setVisibility(View.GONE);
@@ -179,6 +215,7 @@ public class QrActivity extends AppCompatActivity {
     }
 
     private void showGen() {
+        generateMode = true;
         findViewById(R.id.btnModeScan).setSelected(false);
         findViewById(R.id.btnModeGen).setSelected(true);
         scanning = false;
@@ -191,6 +228,7 @@ public class QrActivity extends AppCompatActivity {
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putBoolean("qr_generated", qrGenerated);
+        outState.putBoolean("generate_mode", generateMode);
     }
 
     @Override
@@ -224,6 +262,7 @@ public class QrActivity extends AppCompatActivity {
     // ---------- Camera ----------
 
     private void startCameraIfReady() {
+        cameraWanted = true;
         if (cameraDevice != null || cameraOpening || permissionRequesting) return;
         if (cameraPermissionDenied) {
             scanHint.setText(R.string.qr_camera_permission);
@@ -240,8 +279,13 @@ public class QrActivity extends AppCompatActivity {
             openCamera();
         } else {
             previewView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
-                @Override public void onSurfaceTextureAvailable(@NonNull SurfaceTexture st, int w, int h) { openCamera(); }
-                @Override public void onSurfaceTextureSizeChanged(@NonNull SurfaceTexture st, int w, int h) {}
+                @Override public void onSurfaceTextureAvailable(@NonNull SurfaceTexture st, int w, int h) {
+                    configureTransform(w, h);
+                    openCamera();
+                }
+                @Override public void onSurfaceTextureSizeChanged(@NonNull SurfaceTexture st, int w, int h) {
+                    configureTransform(w, h);
+                }
                 @Override public boolean onSurfaceTextureDestroyed(@NonNull SurfaceTexture st) { return true; }
                 @Override public void onSurfaceTextureUpdated(@NonNull SurfaceTexture st) {}
             });
@@ -295,14 +339,24 @@ public class QrActivity extends AppCompatActivity {
                 Integer facing = c.get(CameraCharacteristics.LENS_FACING);
                 if (facing != null && facing == CameraCharacteristics.LENS_FACING_BACK) {
                     cameraId = id;
+                    Integer orientation = c.get(CameraCharacteristics.SENSOR_ORIENTATION);
+                    if (orientation != null) sensorOrientation = orientation;
                     StreamConfigurationMap map = c.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
                     if (map != null) {
                         android.util.Size[] sizes = map.getOutputSizes(ImageFormat.YUV_420_888);
                         if (sizes != null && sizes.length > 0) {
+                            // Prefer a 4:3-ish size up to 1280 wide: it matches
+                            // the portrait preview frame with far less crop
+                            // than 16:9 and still decodes QR codes easily.
                             android.util.Size best = null;
+                            double bestScore = Double.MAX_VALUE;
                             for (android.util.Size s : sizes) {
-                                if (s.getWidth() <= 1280 && (best == null
-                                        || s.getWidth() * s.getHeight() > best.getWidth() * best.getHeight())) {
+                                if (s.getWidth() > 1280 || s.getWidth() < 640) continue;
+                                double aspect = (double) s.getWidth() / s.getHeight();
+                                double score = Math.abs(aspect - 4.0 / 3.0) * 10000
+                                        - s.getWidth();
+                                if (score < bestScore) {
+                                    bestScore = score;
                                     best = s;
                                 }
                             }
@@ -331,6 +385,12 @@ public class QrActivity extends AppCompatActivity {
             manager.openCamera(cameraId, new CameraDevice.StateCallback() {
                 @Override public void onOpened(@NonNull CameraDevice camera) {
                     cameraOpening = false;
+                    if (!cameraWanted) {
+                        // Screen was left while the camera was opening:
+                        // close immediately instead of running in background.
+                        camera.close();
+                        return;
+                    }
                     cameraDevice = camera;
                     runOnUiThread(() -> startPreview(chosenAf));
                 }
@@ -356,7 +416,8 @@ public class QrActivity extends AppCompatActivity {
     private void startPreview(Integer afMode) {
         try {
             SurfaceTexture texture = previewView.getSurfaceTexture();
-            if (texture == null || cameraDevice == null) return;
+            if (texture == null || cameraDevice == null || !cameraWanted) return;
+            configureTransform(previewView.getWidth(), previewView.getHeight());
             texture.setDefaultBufferSize(previewSize.getWidth(), previewSize.getHeight());
             Surface previewSurface = new Surface(texture);
             imageReader = ImageReader.newInstance(previewSize.getWidth(), previewSize.getHeight(),
@@ -367,7 +428,10 @@ public class QrActivity extends AppCompatActivity {
                     new CameraCaptureSession.StateCallback() {
                         @Override public void onConfigured(@NonNull CameraCaptureSession session) {
                             try {
-                                if (cameraDevice == null) return;
+                                if (cameraDevice == null || !cameraWanted) {
+                                    session.close();
+                                    return;
+                                }
                                 captureSession = session;
                                 CaptureRequest.Builder builder =
                                         cameraDevice.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW);
@@ -402,6 +466,7 @@ public class QrActivity extends AppCompatActivity {
     }
 
     private void stopCamera() {
+        cameraWanted = false;
         scanning = false;
         firstFrameSeen = false;
         cameraOpening = false;
@@ -410,6 +475,32 @@ public class QrActivity extends AppCompatActivity {
             if (cameraDevice != null) { cameraDevice.close(); cameraDevice = null; }
             if (imageReader != null) { imageReader.close(); imageReader = null; }
         } catch (Exception ignored) {}
+    }
+
+    /**
+     * Center-crop the preview so it fills its rounded frame undistorted
+     * and exactly centered on any portrait phone. Without this the
+     * landscape camera buffer is stretched into the frame and everything
+     * looks shifted/squashed. The camera HAL already rotates the buffer
+     * upright; this only fixes aspect ratio by scaling about the center.
+     */
+    private void configureTransform(int viewWidth, int viewHeight) {
+        if (previewView == null || viewWidth <= 0 || viewHeight <= 0) return;
+        boolean sensorSideways = sensorOrientation % 180 != 0;
+        float imageAspect = sensorSideways
+                ? (float) previewSize.getHeight() / previewSize.getWidth()
+                : (float) previewSize.getWidth() / previewSize.getHeight();
+        float viewAspect = (float) viewWidth / viewHeight;
+        float scaleX = 1f;
+        float scaleY = 1f;
+        if (imageAspect > viewAspect) {
+            scaleX = imageAspect / viewAspect;
+        } else {
+            scaleY = viewAspect / imageAspect;
+        }
+        Matrix matrix = new Matrix();
+        matrix.setScale(scaleX, scaleY, viewWidth / 2f, viewHeight / 2f);
+        previewView.setTransform(matrix);
     }
 
     // ---------- QR decode ----------
@@ -470,7 +561,14 @@ public class QrActivity extends AppCompatActivity {
             scanning = false;
             try {
                 Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
-                if (v != null) v.vibrate(120);
+                if (v != null) {
+                    if (Build.VERSION.SDK_INT >= 26) {
+                        v.vibrate(VibrationEffect.createOneShot(120,
+                                VibrationEffect.DEFAULT_AMPLITUDE));
+                    } else {
+                        v.vibrate(120);
+                    }
+                }
             } catch (Exception ignored) {}
             foundSsid = wifi.ssid;
             foundPass = wifi.pass;
@@ -496,7 +594,8 @@ public class QrActivity extends AppCompatActivity {
     }
 
     static WifiQr parseWifiQr(String text) {
-        if (text == null || !text.startsWith("WIFI:")) return null;
+        if (text == null || text.length() < 5
+                || !text.substring(0, 5).equalsIgnoreCase("WIFI:")) return null;
         String body = text.substring(5);
         List<String> parts = new ArrayList<>();
         StringBuilder cur = new StringBuilder();
@@ -512,18 +611,23 @@ public class QrActivity extends AppCompatActivity {
                 cur.append(c);
             }
         }
+        // Tolerate a missing final semicolon instead of losing the last field.
+        if (cur.length() > 0) parts.add(cur.toString());
         WifiQr w = new WifiQr();
         for (String p : parts) {
             int idx = p.indexOf(':');
             if (idx <= 0) continue;
-            String k = p.substring(0, idx);
+            String k = p.substring(0, idx).toUpperCase(java.util.Locale.US);
             String v = unescape(p.substring(idx + 1));
             if (k.equals("S")) w.ssid = v;
             else if (k.equals("P")) w.pass = v;
             else if (k.equals("T")) w.sec = v;
             else if (k.equals("H")) w.hidden = v.equalsIgnoreCase("true");
         }
-        if (w.ssid == null || w.ssid.isEmpty()) return null;
+        // A real SSID is at most 32 bytes; reject absurd payloads instead
+        // of rendering or connecting to garbage.
+        if (w.ssid == null || w.ssid.isEmpty() || w.ssid.length() > 64) return null;
+        if (w.pass != null && w.pass.length() > 128) return null;
         if (w.sec == null || w.sec.isEmpty()) w.sec = "WPA";
         return w;
     }
@@ -592,7 +696,14 @@ public class QrActivity extends AppCompatActivity {
             return;
         }
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        cm.setPrimaryClip(ClipData.newPlainText("WiFi password", foundPass));
+        ClipData clip = ClipData.newPlainText("WiFi password", foundPass);
+        if (Build.VERSION.SDK_INT >= 33) {
+            // Keep the password out of the clipboard preview/history UI.
+            PersistableBundle extras = new PersistableBundle();
+            extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
+            clip.getDescription().setExtras(extras);
+        }
+        cm.setPrimaryClip(clip);
         Toast.makeText(this, R.string.toast_password_copied, Toast.LENGTH_SHORT).show();
     }
 
@@ -607,8 +718,18 @@ public class QrActivity extends AppCompatActivity {
             genNote.setText(R.string.gen_need_ssid);
             return;
         }
+        if (ssid.length() > 32) {
+            genNote.setText(R.string.gen_ssid_too_long);
+            return;
+        }
         if (!sec.equals("nopass") && pass.isEmpty()) {
             genNote.setText(R.string.gen_need_password);
+            return;
+        }
+        if ((sec.equals("WPA") || sec.equals("WPA3"))
+                && (pass.length() < 8 || pass.length() > 63)) {
+            // A QR with an invalid WPA password can never connect.
+            genNote.setText(R.string.gen_password_length);
             return;
         }
         String wifi = formatWifiQr(ssid, pass, sec, cbHidden.isChecked());
@@ -634,22 +755,42 @@ public class QrActivity extends AppCompatActivity {
 
     private void saveQr() {
         if (generatedQr == null) return;
+        // SSID becomes part of the file name: keep only safe characters.
+        String safeName = generatedName.replaceAll("[^A-Za-z0-9._-]", "_");
+        if (safeName.length() > 40) safeName = safeName.substring(0, 40);
+        if (safeName.isEmpty()) safeName = "wifi";
         try {
-            ContentValues values = new ContentValues();
-            values.put(MediaStore.Images.Media.DISPLAY_NAME, "wifi-" + generatedName + ".png");
-            values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
             if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Images.Media.DISPLAY_NAME, "wifi-" + safeName + ".png");
+                values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
                 values.put(MediaStore.Images.Media.RELATIVE_PATH,
                         Environment.DIRECTORY_PICTURES + "/WiFiScanner");
-            }
-            Uri uri = getContentResolver().insert(
-                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
-            if (uri == null) {
-                genNote.setText(R.string.gen_save_failed);
-                return;
-            }
-            try (OutputStream os = getContentResolver().openOutputStream(uri)) {
-                generatedQr.compress(Bitmap.CompressFormat.PNG, 100, os);
+                Uri uri = getContentResolver().insert(
+                        MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) {
+                    genNote.setText(R.string.gen_save_failed);
+                    return;
+                }
+                try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                    if (os == null) throw new java.io.IOException("no stream");
+                    generatedQr.compress(Bitmap.CompressFormat.PNG, 100, os);
+                }
+            } else {
+                // Android 9 and below: app-specific pictures folder needs no
+                // storage permission; media scan makes it appear in gallery.
+                File dir = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
+                if (dir == null) {
+                    genNote.setText(R.string.gen_save_failed);
+                    return;
+                }
+                File out = new File(dir, "wifi-" + safeName + ".png");
+                try (OutputStream os = new FileOutputStream(out)) {
+                    generatedQr.compress(Bitmap.CompressFormat.PNG, 100, os);
+                }
+                MediaScannerConnection.scanFile(this,
+                        new String[]{out.getAbsolutePath()},
+                        new String[]{"image/png"}, null);
             }
             genNote.setText(R.string.gen_saved);
         } catch (Exception e) {

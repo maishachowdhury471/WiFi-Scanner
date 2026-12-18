@@ -40,6 +40,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import java.io.BufferedReader;
 import java.io.FileReader;
@@ -54,7 +56,6 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -95,6 +96,7 @@ public class MainActivity extends AppCompatActivity {
     private SpeedChartView speedChartView;
     private Set<String> lastSeenMacs = new HashSet<>();
     private String securityExtra = "";
+    private String securityExtraSsid = null;
     private int currentTab = 0;
     private long lastSecurityCheckMs = 0;
     private long lastDataCheckMs = 0;
@@ -103,19 +105,22 @@ public class MainActivity extends AppCompatActivity {
         @Override
         public void onReceive(Context context, Intent intent) {
             boolean ok = intent.getBooleanExtra(WifiManager.EXTRA_RESULTS_UPDATED, false);
-            if (ok || true) {
-                try {
-                    List<ScanResult> results = wifiManager.getScanResults();
-                    if (results != null && !results.isEmpty()) {
-                        lastResults = new ArrayList<>(results);
-                        showScanResults();
-                        showChannels();
-                    } else {
-                        scanStatus.setText(R.string.scan_none);
+            try {
+                List<ScanResult> results = wifiManager.getScanResults();
+                if (results != null && !results.isEmpty()) {
+                    lastResults = new ArrayList<>(results);
+                    showScanResults();
+                    showChannels();
+                    if (!ok) {
+                        // Scan was throttled/failed: results are the previous
+                        // ones, so say so instead of presenting them as fresh.
+                        scanStatus.setText(R.string.scan_throttled);
                     }
-                } catch (SecurityException e) {
-                    scanStatus.setText(R.string.scan_permission_needed);
+                } else {
+                    scanStatus.setText(ok ? R.string.scan_none : R.string.scan_failed);
                 }
+            } catch (SecurityException e) {
+                scanStatus.setText(R.string.scan_permission_needed);
             }
         }
     };
@@ -315,16 +320,49 @@ public class MainActivity extends AppCompatActivity {
             if (saved != null) lastResults = saved;
             devicesScannedOnce = savedInstanceState.getBoolean("devices_scanned", false);
             connectedSsid = savedInstanceState.getString("connected_ssid", "");
+            String savedSpeed = savedInstanceState.getString("speed_result");
+            if (savedSpeed != null && !savedSpeed.isEmpty()) speedResult.setText(savedSpeed);
         }
         selectTab(currentTab);
         if (!lastResults.isEmpty()) {
             showScanResults();
             showChannels();
         }
+        warningText.setOnClickListener(v -> {
+            // Tapping the warning goes straight to the setting that fixes it.
+            try {
+                if (!hasPermissions()) {
+                    Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.parse("package:" + getPackageName()));
+                    startActivity(intent);
+                } else {
+                    startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
+                }
+            } catch (Exception ignored) {}
+        });
+        applyWindowInsets();
         checkPermissions();
-        handler.post(signalUpdater);
-        handler.post(liveDevicesUpdater);
         CrashLog.showIfExists(this);
+    }
+
+    // Android 15 draws edge-to-edge with targetSdk 35: pad the header and
+    // bottom bar by the system-bar insets so nothing sits under the status
+    // or navigation bar. On older Android the insets arrive as zero here
+    // (the decor already fits), so spacing is unchanged.
+    private void applyWindowInsets() {
+        View header = findViewById(R.id.headerBar);
+        View bottomNav = findViewById(R.id.bottomNav);
+        int headerTop = header.getPaddingTop();
+        int navBottom = bottomNav.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.rootLayout), (v, insets) -> {
+            int top = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
+            int bottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
+            header.setPadding(header.getPaddingLeft(), headerTop + top,
+                    header.getPaddingRight(), header.getPaddingBottom());
+            bottomNav.setPadding(bottomNav.getPaddingLeft(), bottomNav.getPaddingTop(),
+                    bottomNav.getPaddingRight(), navBottom + bottom);
+            return insets;
+        });
     }
 
     // ---------- Header: language switch + theme toggle ----------
@@ -388,6 +426,7 @@ public class MainActivity extends AppCompatActivity {
         outState.putParcelableArrayList("scan_results", new ArrayList<>(lastResults));
         outState.putBoolean("devices_scanned", devicesScannedOnce);
         outState.putString("connected_ssid", connectedSsid);
+        outState.putString("speed_result", speedResult.getText().toString());
     }
 
     // ---------- Visual helpers (premium olive/cream design) ----------
@@ -507,18 +546,35 @@ public class MainActivity extends AppCompatActivity {
 
     private String[] neededPermissions() {
         if (Build.VERSION.SDK_INT >= 33) {
-            return new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.NEARBY_WIFI_DEVICES};
+            // Android 13+: NEARBY_WIFI_DEVICES (neverForLocation) is enough
+            // to scan and to read the connected SSID/BSSID — no location ask.
+            return new String[]{Manifest.permission.NEARBY_WIFI_DEVICES};
         }
         return new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION};
     }
 
     private boolean hasPermissions() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            // Either permission works: NEARBY on new installs, or the
+            // location permission an upgraded install already holds.
+            return ContextCompat.checkSelfPermission(this,
+                    Manifest.permission.NEARBY_WIFI_DEVICES) == PackageManager.PERMISSION_GRANTED
+                    || ContextCompat.checkSelfPermission(this,
+                    Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        }
         for (String p : neededPermissions()) {
             if (ContextCompat.checkSelfPermission(this, p) != PackageManager.PERMISSION_GRANTED) return false;
         }
         return true;
+    }
+
+    // Location toggle only blocks scans when location permission is the
+    // one being relied on (Android 12 and below, or no NEARBY grant).
+    private boolean locationToggleMatters() {
+        if (Build.VERSION.SDK_INT < 33) return true;
+        return ContextCompat.checkSelfPermission(this,
+                Manifest.permission.NEARBY_WIFI_DEVICES) != PackageManager.PERMISSION_GRANTED;
     }
 
     private void checkPermissions() {
@@ -552,7 +608,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateWarning() {
-        boolean show = !hasPermissions() || !isLocationOn();
+        boolean show = !hasPermissions()
+                || (locationToggleMatters() && !isLocationOn());
         warningText.setVisibility(show ? View.VISIBLE : View.GONE);
         if (show) {
             warningText.setText(hasPermissions()
@@ -568,12 +625,26 @@ public class MainActivity extends AppCompatActivity {
             registerReceiver(scanReceiver, new IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION));
             scanReceiverRegistered = true;
         }
+        // Live updates run only while the app is on screen — no background
+        // polling, probing, or battery drain when it is not.
+        handler.removeCallbacks(signalUpdater);
+        handler.removeCallbacks(liveDevicesUpdater);
+        handler.post(signalUpdater);
+        handler.post(liveDevicesUpdater);
         if (sectionMyWifi.getVisibility() == View.VISIBLE) showMyWifi();
+        // Permission may have just been granted in Settings: scan now
+        // instead of leaving an empty list until the user taps Scan.
+        if (hasPermissions() && lastResults.isEmpty()
+                && sectionScan.getVisibility() == View.VISIBLE) {
+            startScan();
+        }
     }
 
     @Override
     protected void onPause() {
         super.onPause();
+        handler.removeCallbacks(signalUpdater);
+        handler.removeCallbacks(liveDevicesUpdater);
         if (scanReceiverRegistered) {
             try { unregisterReceiver(scanReceiver); } catch (Exception ignored) {}
             scanReceiverRegistered = false;
@@ -620,6 +691,19 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    // WifiInfo wraps the SSID in quotes and reports "<unknown ssid>" when
+    // the app may not read it. Normalise both; keep quotes that are really
+    // part of the network name.
+    static String cleanSsid(String ssid) {
+        if (ssid == null) return "";
+        String s = ssid.trim();
+        if (s.length() >= 2 && s.startsWith("\"") && s.endsWith("\"")) {
+            s = s.substring(1, s.length() - 1);
+        }
+        if (s.equals("<unknown ssid>")) return "";
+        return s;
+    }
+
     private void showScanResults() {
         scanResults.removeAllViews();
         if (lastResults.isEmpty()) {
@@ -640,8 +724,10 @@ public class MainActivity extends AppCompatActivity {
 
         WifiInfo info = null;
         try { info = wifiManager.getConnectionInfo(); } catch (Exception ignored) {}
-        if (info != null && info.getSSID() != null) {
-            connectedSsid = info.getSSID().replace("\"", "");
+        String connectedBssid = "";
+        if (info != null) {
+            connectedSsid = cleanSsid(info.getSSID());
+            if (info.getBSSID() != null) connectedBssid = info.getBSSID();
         }
         String time = new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new Date());
         scanStatus.setText(getString(R.string.scan_found, rows.size(), time));
@@ -675,7 +761,11 @@ public class MainActivity extends AppCompatActivity {
 
             String ssid = (r.SSID == null || r.SSID.isEmpty())
                     ? getString(R.string.hidden_network) : r.SSID;
-            boolean isConnected = ssid.equals(connectedSsid);
+            // Match the exact access point when possible; same-name
+            // networks must not all light up as "connected".
+            boolean isConnected = !connectedBssid.isEmpty()
+                    ? connectedBssid.equalsIgnoreCase(r.BSSID)
+                    : ssid.equals(connectedSsid) && !connectedSsid.isEmpty();
             TextView title = new TextView(this);
             title.setText(isConnected
                     ? getString(R.string.connected_prefix, ssid) : ssid);
@@ -747,6 +837,9 @@ public class MainActivity extends AppCompatActivity {
         if (freqMHz >= 5260 && freqMHz <= 5320) return (freqMHz - 5260) / 5 + 52;
         if (freqMHz >= 5500 && freqMHz <= 5700) return (freqMHz - 5500) / 5 + 100;
         if (freqMHz >= 5745 && freqMHz <= 5825) return (freqMHz - 5745) / 5 + 149;
+        if (freqMHz >= 5845 && freqMHz <= 5885) return (freqMHz - 5845) / 5 + 169;
+        // 6 GHz band: channel 1 is 5955 MHz, then every 5 MHz.
+        if (freqMHz >= 5955 && freqMHz <= 7115) return (freqMHz - 5955) / 5 + 1;
         return 0;
     }
 
@@ -774,13 +867,17 @@ public class MainActivity extends AppCompatActivity {
             if (ch == 0) continue;
             if (r.frequency < 2500) {
                 count24.put(ch, count24.getOrDefault(ch, 0) + 1);
-            } else {
+            } else if (r.frequency < 5925) {
                 count5.put(ch, count5.getOrDefault(ch, 0) + 1);
             }
+            // 6 GHz networks are shown in the scan list; channel advice
+            // covers the 2.4/5 GHz bands home routers let you set.
         }
-        int best24 = bestChannel(count24, new int[]{1, 6, 11});
-        int best5 = bestChannel(count5, new int[]{36, 40, 44, 48, 149, 153, 157, 161, 165});
-        channelAdvice.setText(getString(R.string.channel_advice, best24, best5));
+        int best24 = bestChannel(count24, new int[]{1, 6, 11}, true);
+        int best5 = bestChannel(count5, new int[]{36, 40, 44, 48, 149, 153, 157, 161, 165}, false);
+        channelAdvice.setText(count5.isEmpty()
+                ? getString(R.string.channel_advice_24only, best24)
+                : getString(R.string.channel_advice, best24, best5));
         channelAdvice.setTextColor(color(R.color.heading));
 
         addChannelHeader(getString(R.string.channel_24_header));
@@ -808,12 +905,24 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private int bestChannel(Map<Integer, Integer> counts, int[] candidates) {
+    private int bestChannel(Map<Integer, Integer> counts, int[] candidates,
+                            boolean overlapMatters) {
         int best = candidates[0];
-        int bestCount = Integer.MAX_VALUE;
+        int bestScore = Integer.MAX_VALUE;
         for (int ch : candidates) {
-            int c = counts.getOrDefault(ch, 0);
-            if (c < bestCount) { bestCount = c; best = ch; }
+            int score = 0;
+            if (overlapMatters) {
+                // 2.4 GHz channels overlap their neighbours: a network on
+                // channel 5 also crowds 6. Weight nearby channels so the
+                // advice picks the genuinely quietest spot.
+                for (int d = -4; d <= 4; d++) {
+                    int weight = 5 - Math.abs(d);
+                    score += weight * counts.getOrDefault(ch + d, 0);
+                }
+            } else {
+                score = counts.getOrDefault(ch, 0);
+            }
+            if (score < bestScore) { bestScore = score; best = ch; }
         }
         return best;
     }
@@ -857,8 +966,8 @@ public class MainActivity extends AppCompatActivity {
             topAppsResult.setText("");
             return;
         }
-        String ssid = info.getSSID() != null ? info.getSSID().replace("\"", "")
-                : getString(R.string.value_unknown);
+        String ssid = cleanSsid(info.getSSID());
+        if (ssid.isEmpty()) ssid = getString(R.string.value_unknown);
         int rssi = info.getRssi();
         myWifiSignalLabel.setText(getString(R.string.signal_label, rssi, signalWord(rssi)));
         myWifiSignalBar.setProgress(signalPercent(rssi));
@@ -955,13 +1064,15 @@ public class MainActivity extends AppCompatActivity {
             }
             String result = out.toString();
             runOnUiThread(() -> {
+                // Save the diary entry even if the screen was recreated
+                // (language/theme switch) while measuring; only the view
+                // updates need a live activity.
+                if (vals[0] > 0) saveSpeedResult(vals[0], vals[1], pingVal[0]);
+                if (isDestroyed()) return;
                 speedResult.setText(result);
                 speedProgress.setVisibility(View.GONE);
                 speedRunning = false;
-                if (vals[0] > 0) {
-                    saveSpeedResult(vals[0], vals[1], pingVal[0]);
-                    showSpeedDiary();
-                }
+                if (vals[0] > 0) showSpeedDiary();
             });
         }).start();
     }
@@ -1116,7 +1227,8 @@ public class MainActivity extends AppCompatActivity {
             info = wifiManager.getConnectionInfo();
         } catch (Exception ignored) {}
         if (info != null && info.getNetworkId() != -1) {
-            String ssid = info.getSSID() != null ? info.getSSID().replace("\"", "") : "";
+            String ssid = cleanSsid(info.getSSID());
+            if (ssid.isEmpty()) ssid = getString(R.string.value_unknown);
             mapNow.setText(getString(R.string.map_now, ssid, info.getRssi(),
                     signalWord(info.getRssi())));
         } else {
@@ -1299,15 +1411,25 @@ public class MainActivity extends AppCompatActivity {
             ratingColor = R.color.signal_weak;
         }
         securityResult.setTextColor(color(ratingColor));
+        // Gateway/DNS detail belongs to one network only; never show the
+        // previous network's result after switching WiFi.
+        if (!ssid.equals(securityExtraSsid)) {
+            securityExtra = "";
+            securityExtraSsid = ssid;
+            lastSecurityCheckMs = 0;
+        }
         securityResult.setText(rating + (securityExtra.isEmpty() ? "" : "\n" + securityExtra));
         long now = System.currentTimeMillis();
         if (now - lastSecurityCheckMs > 60000) {
             lastSecurityCheckMs = now;
+            final String forSsid = ssid;
+            final String ratingNow = rating;
             new Thread(() -> {
                 String extra = checkGatewayAndDns();
                 runOnUiThread(() -> {
+                    if (isDestroyed() || !forSsid.equals(securityExtraSsid)) return;
                     securityExtra = extra;
-                    securityResult.setText(rating + "\n" + extra);
+                    securityResult.setText(ratingNow + "\n" + extra);
                 });
             }).start();
         }
@@ -1345,6 +1467,13 @@ public class MainActivity extends AppCompatActivity {
         long totalTx = TrafficStats.getTotalTxBytes();
         long mobRx = TrafficStats.getMobileRxBytes();
         long mobTx = TrafficStats.getMobileTxBytes();
+        if (totalRx < 0 || totalTx < 0) {
+            // TrafficStats unsupported on this phone: say so instead of
+            // showing a misleading "0 B".
+            dataUsageResult.setText(R.string.data_unavailable);
+            topAppsResult.setText("");
+            return;
+        }
         long wifiRx = Math.max(0, totalRx - Math.max(0, mobRx));
         long wifiTx = Math.max(0, totalTx - Math.max(0, mobTx));
         dataUsageResult.setText(getString(R.string.data_wifi,
@@ -1373,7 +1502,9 @@ public class MainActivity extends AppCompatActivity {
                 rows.add(new String[]{label, String.valueOf(total)});
             }
             if (rows.isEmpty()) {
-                runOnUiThread(() -> topAppsResult.setText(R.string.data_unavailable));
+                runOnUiThread(() -> {
+                    if (!isDestroyed()) topAppsResult.setText(R.string.data_unavailable);
+                });
                 return;
             }
             Collections.sort(rows, (a, b) -> Long.compare(Long.parseLong(b[1]), Long.parseLong(a[1])));
@@ -1383,9 +1514,13 @@ public class MainActivity extends AppCompatActivity {
                         .append(formatBytes(Long.parseLong(rows.get(i)[1])));
             }
             String text = sb.toString();
-            runOnUiThread(() -> topAppsResult.setText(text));
+            runOnUiThread(() -> {
+                if (!isDestroyed()) topAppsResult.setText(text);
+            });
         } catch (Exception e) {
-            runOnUiThread(() -> topAppsResult.setText(R.string.data_failed));
+            runOnUiThread(() -> {
+                if (!isDestroyed()) topAppsResult.setText(R.string.data_failed);
+            });
         }
     }
 
@@ -1411,11 +1546,14 @@ public class MainActivity extends AppCompatActivity {
     private void runDeviceScan() {
         if (devicesRunning) return;
         devicesRunning = true;
-        devicesList.removeAllViews();
+        // Keep the previous list on screen while re-scanning (the live
+        // 30-second refresh must not blank the list every cycle); it is
+        // replaced in one go when the new results are ready.
         WifiInfo info = null;
         try { info = wifiManager.getConnectionInfo(); } catch (Exception ignored) {}
         if (info == null || info.getNetworkId() == -1) {
             devicesStatus.setText(R.string.devices_not_connected);
+            devicesList.removeAllViews();
             devicesRunning = false;
             return;
         }
@@ -1467,6 +1605,8 @@ public class MainActivity extends AppCompatActivity {
                 return Integer.compare(ai, bi);
             });
             runOnUiThread(() -> {
+                devicesRunning = false;
+                if (isDestroyed()) return;
                 devicesScannedOnce = true;
                 int phoneCount = 0;
                 for (String host : hosts) {
@@ -1551,6 +1691,45 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
         } catch (Exception ignored) {}
+        if (map.size() <= 1) {
+            // Android 10+ hides other devices' rows in /proc/net/arp, which
+            // silently broke MAC display, phone detection, and the
+            // new-device alert. `ip neigh` still lists neighbours on many
+            // phones; merge whatever it reports (strictly time-boxed).
+            readIpNeigh(map);
+        }
         return map;
+    }
+
+    private void readIpNeigh(Map<String, String> map) {
+        Process process = null;
+        try {
+            process = Runtime.getRuntime().exec(new String[]{"ip", "neigh", "show"});
+            try (BufferedReader br = new BufferedReader(
+                    new java.io.InputStreamReader(process.getInputStream()))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    // e.g. "192.168.0.5 dev wlan0 lladdr aa:bb:cc:dd:ee:ff REACHABLE"
+                    String[] parts = line.trim().split("\\s+");
+                    if (parts.length < 5) continue;
+                    String state = parts[parts.length - 1];
+                    if (state.equals("FAILED") || state.equals("INCOMPLETE")) continue;
+                    for (int i = 1; i + 1 < parts.length; i++) {
+                        if (parts[i].equals("lladdr")) {
+                            String mac = parts[i + 1];
+                            if (mac.matches("(?i)[0-9a-f]{2}(:[0-9a-f]{2}){5}")
+                                    && !mac.equalsIgnoreCase("00:00:00:00:00:00")) {
+                                map.put(parts[0], mac);
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+            process.waitFor(2, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Exception ignored) {
+        } finally {
+            if (process != null) process.destroy();
+        }
     }
 }

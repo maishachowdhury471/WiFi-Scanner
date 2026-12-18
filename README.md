@@ -1,10 +1,10 @@
-# WiFi Scanner — v1.5.0
+# WiFi Scanner — v1.5.1
 
 Native Android app (Java, AppCompat). WiFi scanning needs native APIs, so
 this is not a web/PWA app. English by default, fully usable in Bangla
 (বাংলা) from the header switch; light and dark mode from the header toggle.
 
-- Package: `com.maisha.wifiscanner.app`, versionCode 12, versionName 1.5.0
+- Package: `com.maisha.wifiscanner.app`, versionCode 13, versionName 1.5.1
 - minSdk 24, targetSdk 35
 - Live on APKPure: https://apkpure.com/p/com.maisha.wifiscanner.app
 
@@ -26,9 +26,14 @@ repository. Updates must be signed with the same keystore to install over
 the published app.
 
 ## Limits (honest)
-- Scanning needs location on + location permission (Android rule).
-- Android throttles repeated scans — previous results are shown then.
+- On Android 13+ scanning uses the nearby-WiFi-devices permission (no
+  location needed). On Android 12 and below, Android requires location
+  on + location permission to list nearby WiFi.
+- Android throttles repeated scans — previous results are shown then,
+  and the app says so.
 - It never reveals or hacks anyone's WiFi password; a QR only contains what
   its maker put in it.
 - Phone detection on the Devices tab is approximate (MAC based); some phones
-  may appear as other devices.
+  may appear as other devices, and some phones hide MAC addresses entirely.
+- App data (signal map, speed diary, known devices) stays on the phone and
+  is excluded from cloud backup.

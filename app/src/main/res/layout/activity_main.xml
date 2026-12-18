@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/cream_bg"
@@ -7,19 +8,21 @@
 
     <!-- Header: app name, language switch, theme toggle -->
     <LinearLayout
+        android:id="@+id/headerBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingLeft="20dp"
+        android:paddingStart="20dp"
         android:paddingTop="16dp"
-        android:paddingRight="16dp"
+        android:paddingEnd="16dp"
         android:paddingBottom="14dp">
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:ellipsize="end"
             android:fontFamily="serif"
             android:maxLines="1"
             android:text="@string/app_name"
@@ -29,7 +32,7 @@
 
         <LinearLayout
             android:layout_width="wrap_content"
-            android:layout_height="38dp"
+            android:layout_height="40dp"
             android:background="@drawable/bg_pill_container"
             android:contentDescription="@string/cd_language"
             android:gravity="center_vertical"
@@ -39,8 +42,8 @@
             <ImageView
                 android:layout_width="17dp"
                 android:layout_height="17dp"
-                android:layout_marginLeft="7dp"
-                android:layout_marginRight="2dp"
+                android:layout_marginStart="7dp"
+                android:layout_marginEnd="2dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_globe"
                 android:tint="@color/secondary" />
@@ -52,8 +55,8 @@
                 android:background="@drawable/bg_segment"
                 android:minWidth="44dp"
                 android:minHeight="0dp"
-                android:paddingLeft="10dp"
-                android:paddingRight="10dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
                 android:stateListAnimator="@null"
                 android:text="EN"
                 android:textAllCaps="false"
@@ -68,8 +71,8 @@
                 android:background="@drawable/bg_segment"
                 android:minWidth="52dp"
                 android:minHeight="0dp"
-                android:paddingLeft="10dp"
-                android:paddingRight="10dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
                 android:stateListAnimator="@null"
                 android:text="বাংলা"
                 android:textAllCaps="false"
@@ -80,9 +83,9 @@
 
         <ImageButton
             android:id="@+id/btnTheme"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:layout_marginLeft="10dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="10dp"
             android:background="@drawable/bg_circle_button"
             android:contentDescription="@string/cd_theme_to_dark"
             android:padding="10dp"
@@ -99,13 +102,16 @@
         android:id="@+id/warningText"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginLeft="16dp"
+        android:layout_marginStart="16dp"
         android:layout_marginTop="12dp"
-        android:layout_marginRight="16dp"
+        android:layout_marginEnd="16dp"
         android:background="@drawable/bg_warning"
+        android:clickable="true"
         android:drawableStart="@drawable/ic_warning"
         android:drawablePadding="10dp"
         android:drawableTint="@color/warning_text"
+        android:focusable="true"
+        android:foreground="?attr/selectableItemBackground"
         android:gravity="center_vertical"
         android:lineSpacingMultiplier="1.3"
         android:padding="12dp"
@@ -124,9 +130,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingLeft="16dp"
+            android:paddingStart="16dp"
             android:paddingTop="16dp"
-            android:paddingRight="16dp"
+            android:paddingEnd="16dp"
             android:paddingBottom="24dp">
 
             <!-- SCAN -->
@@ -135,7 +141,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
-                <Button
+                <com.maisha.wifiscanner.app.IconButton
                     android:id="@+id/btnScan"
                     style="@style/Widget.Wifi.ButtonPrimary"
                     android:layout_width="match_parent"
@@ -168,7 +174,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:visibility="gone">
-                <Button
+                <com.maisha.wifiscanner.app.IconButton
                     android:id="@+id/btnRefreshMyWifi"
                     style="@style/Widget.Wifi.ButtonPrimary"
                     android:layout_width="match_parent"
@@ -292,7 +298,7 @@
                         android:textColor="@color/secondary"
                         android:textSize="14sp" />
                 </LinearLayout>
-                <Button
+                <com.maisha.wifiscanner.app.IconButton
                     android:id="@+id/btnWifiSettings"
                     style="@style/Widget.Wifi.ButtonSecondary"
                     android:layout_width="match_parent"
@@ -300,7 +306,7 @@
                     android:layout_marginTop="14dp"
                     android:drawableStart="@drawable/ic_settings"
                     android:text="@string/btn_wifi_settings" />
-                <Button
+                <com.maisha.wifiscanner.app.IconButton
                     android:id="@+id/btnRouterPage"
                     style="@style/Widget.Wifi.ButtonSecondary"
                     android:layout_width="match_parent"
@@ -350,7 +356,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:visibility="gone">
-                <Button
+                <com.maisha.wifiscanner.app.IconButton
                     android:id="@+id/btnSpeed"
                     style="@style/Widget.Wifi.ButtonPrimary"
                     android:layout_width="match_parent"
@@ -427,7 +433,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:orientation="vertical" />
-                <Button
+                <com.maisha.wifiscanner.app.IconButton
                     android:id="@+id/btnClearDiary"
                     style="@style/Widget.Wifi.ButtonSecondary"
                     android:layout_width="match_parent"
@@ -463,7 +469,7 @@
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginLeft="16dp"
+                        android:layout_marginStart="16dp"
                         android:layout_weight="1"
                         android:orientation="vertical">
 
@@ -499,7 +505,7 @@
                             android:textSize="12sp" />
                     </LinearLayout>
                 </LinearLayout>
-                <Button
+                <com.maisha.wifiscanner.app.IconButton
                     android:id="@+id/btnDevices"
                     style="@style/Widget.Wifi.ButtonPrimary"
                     android:layout_width="match_parent"
@@ -533,7 +539,7 @@
                     android:textColor="@color/warning_text"
                     android:textSize="14sp"
                     android:visibility="gone" />
-                <Button
+                <com.maisha.wifiscanner.app.IconButton
                     android:id="@+id/btnSaveKnown"
                     style="@style/Widget.Wifi.ButtonSecondary"
                     android:layout_width="match_parent"
@@ -566,7 +572,7 @@
                     android:text="@string/qr_intro"
                     android:textColor="@color/secondary"
                     android:textSize="14sp" />
-                <Button
+                <com.maisha.wifiscanner.app.IconButton
                     android:id="@+id/btnOpenScan"
                     style="@style/Widget.Wifi.ButtonPrimary"
                     android:layout_width="match_parent"
@@ -574,7 +580,7 @@
                     android:layout_marginTop="14dp"
                     android:drawableStart="@drawable/ic_camera"
                     android:text="@string/btn_qr_scan" />
-                <Button
+                <com.maisha.wifiscanner.app.IconButton
                     android:id="@+id/btnOpenGen"
                     style="@style/Widget.Wifi.ButtonSecondary"
                     android:layout_width="match_parent"
@@ -636,14 +642,16 @@
                     android:layout_marginTop="14dp"
                     android:background="@drawable/bg_input"
                     android:hint="@string/map_room_hint"
+                    android:imeOptions="actionDone"
+                    android:importantForAutofill="no"
                     android:inputType="text"
                     android:minHeight="52dp"
-                    android:paddingLeft="16dp"
-                    android:paddingRight="16dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
                     android:textColor="@color/heading"
                     android:textColorHint="@color/sage"
                     android:textSize="15sp" />
-                <Button
+                <com.maisha.wifiscanner.app.IconButton
                     android:id="@+id/btnMeasureRoom"
                     style="@style/Widget.Wifi.ButtonPrimary"
                     android:layout_width="match_parent"
@@ -668,7 +676,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:orientation="vertical" />
-                <Button
+                <com.maisha.wifiscanner.app.IconButton
                     android:id="@+id/btnClearMap"
                     style="@style/Widget.Wifi.ButtonSecondary"
                     android:layout_width="match_parent"
@@ -685,7 +693,7 @@
                 android:layout_marginTop="30dp"
                 android:gravity="center"
                 android:text="@string/footer_copyright"
-                android:textColor="@color/sage"
+                android:textColor="@color/secondary"
                 android:textSize="12sp" />
 
             <TextView
@@ -694,7 +702,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
                 android:gravity="center"
-                android:textColor="@color/sage"
+                android:textColor="@color/secondary"
                 android:textSize="12sp" />
         </LinearLayout>
     </ScrollView>
@@ -706,23 +714,28 @@
         android:background="@color/olive_dark" />
 
     <LinearLayout
+        android:id="@+id/bottomNav"
         android:layout_width="match_parent"
-        android:layout_height="72dp"
+        android:layout_height="wrap_content"
         android:background="@color/olive"
         android:gravity="center_vertical"
+        android:minHeight="72dp"
         android:orientation="horizontal"
-        android:paddingLeft="4dp"
-        android:paddingRight="4dp">
+        android:paddingStart="4dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="4dp"
+        android:paddingBottom="6dp">
 
         <Button
             android:id="@+id/tabScan"
             style="@style/Widget.Wifi.NavTab"
             android:layout_width="0dp"
             android:layout_height="60dp"
-            android:layout_marginLeft="2dp"
-            android:layout_marginRight="2dp"
+            android:layout_marginStart="2dp"
+            android:layout_marginEnd="2dp"
             android:layout_weight="1"
             android:drawableTop="@drawable/ic_scan"
+            android:ellipsize="end"
             android:gravity="center"
             android:maxLines="1"
             android:text="@string/tab_scan" />
@@ -732,10 +745,11 @@
             style="@style/Widget.Wifi.NavTab"
             android:layout_width="0dp"
             android:layout_height="60dp"
-            android:layout_marginLeft="2dp"
-            android:layout_marginRight="2dp"
+            android:layout_marginStart="2dp"
+            android:layout_marginEnd="2dp"
             android:layout_weight="1"
             android:drawableTop="@drawable/ic_my_wifi"
+            android:ellipsize="end"
             android:gravity="center"
             android:maxLines="1"
             android:text="@string/tab_my_wifi" />
@@ -745,10 +759,11 @@
             style="@style/Widget.Wifi.NavTab"
             android:layout_width="0dp"
             android:layout_height="60dp"
-            android:layout_marginLeft="2dp"
-            android:layout_marginRight="2dp"
+            android:layout_marginStart="2dp"
+            android:layout_marginEnd="2dp"
             android:layout_weight="1"
             android:drawableTop="@drawable/ic_channel"
+            android:ellipsize="end"
             android:gravity="center"
             android:maxLines="1"
             android:text="@string/tab_channel" />
@@ -758,10 +773,11 @@
             style="@style/Widget.Wifi.NavTab"
             android:layout_width="0dp"
             android:layout_height="60dp"
-            android:layout_marginLeft="2dp"
-            android:layout_marginRight="2dp"
+            android:layout_marginStart="2dp"
+            android:layout_marginEnd="2dp"
             android:layout_weight="1"
             android:drawableTop="@drawable/ic_speed"
+            android:ellipsize="end"
             android:gravity="center"
             android:maxLines="1"
             android:text="@string/tab_speed" />
@@ -771,10 +787,11 @@
             style="@style/Widget.Wifi.NavTab"
             android:layout_width="0dp"
             android:layout_height="60dp"
-            android:layout_marginLeft="2dp"
-            android:layout_marginRight="2dp"
+            android:layout_marginStart="2dp"
+            android:layout_marginEnd="2dp"
             android:layout_weight="1"
             android:drawableTop="@drawable/ic_devices"
+            android:ellipsize="end"
             android:gravity="center"
             android:maxLines="1"
             android:text="@string/tab_devices" />
@@ -784,10 +801,11 @@
             style="@style/Widget.Wifi.NavTab"
             android:layout_width="0dp"
             android:layout_height="60dp"
-            android:layout_marginLeft="2dp"
-            android:layout_marginRight="2dp"
+            android:layout_marginStart="2dp"
+            android:layout_marginEnd="2dp"
             android:layout_weight="1"
             android:drawableTop="@drawable/ic_qr"
+            android:ellipsize="end"
             android:gravity="center"
             android:maxLines="1"
             android:text="@string/tab_qr" />
@@ -797,10 +815,11 @@
             style="@style/Widget.Wifi.NavTab"
             android:layout_width="0dp"
             android:layout_height="60dp"
-            android:layout_marginLeft="2dp"
-            android:layout_marginRight="2dp"
+            android:layout_marginStart="2dp"
+            android:layout_marginEnd="2dp"
             android:layout_weight="1"
             android:drawableTop="@drawable/ic_map"
+            android:ellipsize="end"
             android:gravity="center"
             android:maxLines="1"
             android:text="@string/tab_map" />

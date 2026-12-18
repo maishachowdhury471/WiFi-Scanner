@@ -5,9 +5,15 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <!-- Location is only used (on Android 12 and below) because Android
+         requires it to list nearby WiFi. It is never recorded or sent. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" />
+    <!-- Android 13+: scan WiFi without location. The app never derives
+         physical location from WiFi scans. -->
+    <uses-permission
+        android:name="android.permission.NEARBY_WIFI_DEVICES"
+        android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
@@ -17,12 +23,13 @@
 
     <application
         android:name=".WifiScannerApp"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.WifiScanner">
+        android:theme="@style/Theme.WifiScanner"
+        android:usesCleartextTraffic="false">
         <!-- Persists the per-app language choice on older Android versions. -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

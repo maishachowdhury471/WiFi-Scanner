@@ -8,8 +8,8 @@ android {
         applicationId "com.maisha.wifiscanner.app"
         minSdk 24
         targetSdk 35
-        versionCode 12
-        versionName "1.5.0"
+        versionCode 13
+        versionName "1.5.1"
     }
 
     signingConfigs {
@@ -28,7 +28,10 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
+                    'proguard-rules.pro'
             signingConfig signingConfigs.release
         }
         debug {

@@ -6,9 +6,9 @@
     <string name="cd_language">Language</string>
     <string name="cd_back">Back</string>
 
-    <string name="warning_permission">Location permission is needed to scan for WiFi.</string>
-    <string name="warning_location_off">Location is off. Turn it on, or scans will be empty.</string>
-    <string name="toast_permission_denied">Without location permission, scans won\'t show.</string>
+    <string name="warning_permission">Permission is needed to scan for WiFi. Tap here to allow it.</string>
+    <string name="warning_location_off">Location is off. Tap here to turn it on, or scans will be empty.</string>
+    <string name="toast_permission_denied">Without permission, scans won\'t show.</string>
 
     <string name="tab_scan">Scan</string>
     <string name="tab_my_wifi">My WiFi</string>
@@ -94,6 +94,7 @@
     <!-- Channel -->
     <string name="channel_hint">Scan first, then channel crowding shows here.</string>
     <string name="channel_advice">Least crowded: 2.4 GHz channel %1$d, 5 GHz channel %2$d. Set your router to these for a better connection.</string>
+    <string name="channel_advice_24only">Least crowded: 2.4 GHz channel %1$d. Set your router to it for a better connection.</string>
     <string name="channel_24_header">2.4 GHz channels</string>
     <string name="channel_5_header">5 GHz channels</string>
     <string name="channel_row_label">Channel %1$d</string>
@@ -209,6 +210,8 @@
     <string name="btn_save_qr">Save QR image</string>
     <string name="gen_note">Your current WiFi name is filled in. Type its password — the app can\'t read saved passwords.</string>
     <string name="gen_need_ssid">Type the WiFi name.</string>
+    <string name="gen_ssid_too_long">WiFi name is too long — 32 characters at most.</string>
+    <string name="gen_password_length">WPA password must be 8–63 characters.</string>
     <string name="gen_need_password">Type the password — or choose Open for an open WiFi.</string>
     <string name="gen_done">QR ready — anyone who scans it gets the name and password of \'%1$s\'.</string>
     <string name="gen_failed">Couldn\'t create the QR — shorten the name/password and try again.</string>

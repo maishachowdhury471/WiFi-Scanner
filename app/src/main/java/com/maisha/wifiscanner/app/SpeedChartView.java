@@ -81,7 +81,8 @@ public class SpeedChartView extends View {
         float topPad = 17f * density;
         for (int i = 0; i < n; i++) {
             float v = values.get(i);
-            float bh = (v / max) * (h - topPad - 8f * density);
+            float bh = Math.max(3f * density,
+                    (v / max) * (h - topPad - 8f * density));
             float cx = slot * i + slot / 2f;
             float top = base - bh;
             barPaint.setColor(v >= max ? bestColor : barColor);
