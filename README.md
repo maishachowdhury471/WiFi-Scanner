@@ -1,10 +1,10 @@
-# WiFi Scanner — v1.5.1
+# WiFi Scanner — v1.5.2
 
 Native Android app (Java, AppCompat). WiFi scanning needs native APIs, so
 this is not a web/PWA app. English by default, fully usable in Bangla
 (বাংলা) from the header switch; light and dark mode from the header toggle.
 
-- Package: `com.maisha.wifiscanner.app`, versionCode 13, versionName 1.5.1
+- Package: `com.maisha.wifiscanner.app`, versionCode 14, versionName 1.5.2
 - minSdk 24, targetSdk 35
 - Live on APKPure: https://apkpure.com/p/com.maisha.wifiscanner.app
 
